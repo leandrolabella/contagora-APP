@@ -1,5 +1,7 @@
 # Contagora
 
+[![CI](https://github.com/leandrolabella/contagora-APP/actions/workflows/ci.yml/badge.svg)](https://github.com/leandrolabella/contagora-APP/actions/workflows/ci.yml)
+
 Controle de compras feitas em cartões de crédito emprestados para a família.
 
 Quando alguém pega o cartão emprestado, a compra é registrada com quem comprou, o valor e as parcelas.
