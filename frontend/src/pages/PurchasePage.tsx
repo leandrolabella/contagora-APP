@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
 import { Icon } from '../components/Icon';
-import { Avatar, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
+import { Alert, Avatar, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
 import { currentMonth, formatDate, monthLabel } from '../lib/months';
@@ -12,6 +12,7 @@ import { useLoad } from '../lib/useLoad';
 export function PurchasePage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
+  const flash = (useLocation().state as { flash?: string } | null)?.flash;
   const [confirming, setConfirming] = useState(false);
   const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list(), peopleApi.list()]), [id]);
 
@@ -36,6 +37,8 @@ export function PurchasePage() {
       <Link to={`/?mes=${first}&cartao=${purchase.cardId}`} className="back-link">
         <Icon name="arrowLeft" size={18} /> Voltar ao acerto
       </Link>
+
+      {flash && <Alert tone="success">{flash}</Alert>}
 
       <article className="ticket">
         <header className="ticket-head">
@@ -79,9 +82,14 @@ export function PurchasePage() {
         </ol>
       </article>
 
-      <Button variant="danger-ghost" icon="trash" onClick={() => setConfirming(true)} className="btn-block">
-        Excluir compra
-      </Button>
+      <div className="ticket-actions">
+        <Link to={`/compras/${id}/editar`} className="btn btn-ink">
+          <Icon name="edit" size={18} /> Editar
+        </Link>
+        <Button variant="danger-ghost" icon="trash" onClick={() => setConfirming(true)}>
+          Excluir
+        </Button>
+      </div>
 
       <ConfirmDialog
         open={confirming}

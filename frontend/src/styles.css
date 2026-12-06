@@ -1646,6 +1646,12 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.ticket-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 /* ---------- cartões ---------- */
 
 .wallet {

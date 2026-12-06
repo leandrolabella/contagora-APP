@@ -29,6 +29,7 @@ export const purchasesApi = {
   create: (cardId: number, input: PurchaseInput) => api.post<Purchase>(`/api/v1/cards/${cardId}/purchases`, input),
   listByCard: (cardId: number) => api.get<Purchase[]>(`/api/v1/cards/${cardId}/purchases`),
   get: (id: number) => api.get<Purchase>(`/api/v1/purchases/${id}`),
+  update: (id: number, input: PurchaseInput & { cardId: number }) => api.put<Purchase>(`/api/v1/purchases/${id}`, input),
   remove: (id: number) => api.delete(`/api/v1/purchases/${id}`),
 };
 

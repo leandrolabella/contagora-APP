@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
-import { BRAND_LABEL, type Card, type Person } from '../api/types';
+import { BRAND_LABEL, type Card, type Person, type Purchase } from '../api/types';
 import { Icon } from '../components/Icon';
 import { Alert, Avatar, Button, EmptyState, ErrorState, Field, MoneyInput, Spinner } from '../components/ui';
 import { splitInstallments, statementMonthFor } from '../lib/billing';
@@ -42,21 +42,41 @@ export function NewPurchasePage() {
   return <PurchaseForm cards={cards} people={people} />;
 }
 
-function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
+/** Edição: o mesmo formulário da nova compra, já preenchido. */
+export function EditPurchasePage() {
+  const id = Number(useParams().id);
+  const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list(), peopleApi.list()]), [id]);
+
+  if (data.error) return <ErrorState error={data.error} onRetry={data.reload} />;
+  if (!data.data)
+    return (
+      <div className="page-spinner">
+        <Spinner />
+      </div>
+    );
+  const [purchase, cards, people] = data.data;
+  return <PurchaseForm cards={cards} people={people} editing={purchase} />;
+}
+
+function PurchaseForm({ cards, people, editing }: { cards: Card[]; people: Person[]; editing?: Purchase }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const owner = people.find((p) => p.owner)!;
 
-  const [cardId, setCardId] = useState<number>(() => initialCard(cards, params.get('cartao')));
-  const [personId, setPersonId] = useState<number>(owner.id);
-  const [description, setDescription] = useState('');
-  const [cents, setCents] = useState(0);
-  const [installments, setInstallments] = useState(1);
-  const [date, setDate] = useState(todayIso());
+  const [cardId, setCardId] = useState<number>(() => editing?.cardId ?? initialCard(cards, params.get('cartao')));
+  const [personId, setPersonId] = useState<number>(editing?.person.id ?? owner.id);
+  const [description, setDescription] = useState(editing?.description ?? '');
+  const [cents, setCents] = useState(editing ? Math.round(editing.totalAmount * 100) : 0);
+  const [installments, setInstallments] = useState(editing?.installmentCount ?? 1);
+  const [date, setDate] = useState(editing?.purchaseDate ?? todayIso());
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => localStorage.setItem(LAST_CARD_KEY, String(cardId)), [cardId]);
+  useEffect(() => {
+    if (!editing) localStorage.setItem(LAST_CARD_KEY, String(cardId));
+  }, [cardId, editing]);
+  const backTo = editing ? `/compras/${editing.id}` : '/';
+  const maxInstallments = Math.max(MAX_INSTALLMENTS, editing?.installmentCount ?? 0);
 
   const card = cards.find((c) => c.id === cardId)!;
   const person = people.find((p) => p.id === personId)!;
@@ -71,13 +91,19 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
     setBusy(true);
     setError(undefined);
     try {
-      const purchase = await purchasesApi.create(cardId, {
+      const input = {
         personId: personId === owner.id ? null : personId,
         description,
         totalAmount: cents / 100,
         installmentCount: installments,
         purchaseDate: date,
-      });
+      };
+      if (editing) {
+        const purchase = await purchasesApi.update(editing.id, { ...input, cardId });
+        navigate(backTo, { replace: true, state: { flash: `"${purchase.description}" foi atualizada.` } });
+        return;
+      }
+      const purchase = await purchasesApi.create(cardId, input);
       const first = purchase.installments[0].statementMonth;
       navigate(`/?mes=${first}&cartao=${cardId}`, {
         state: { flash: `"${purchase.description}" entrou no acerto de ${monthLabel(first).toLowerCase()}.` },
@@ -92,8 +118,8 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
     <form className="compose" onSubmit={submit} noValidate>
       <div className="compose-main">
         <div className="compose-head">
-          <span className="kicker">Nova compra</span>
-          <Link to="/" className="icon-btn" aria-label="Cancelar e voltar">
+          <span className="kicker">{editing ? 'Editar compra' : 'Nova compra'}</span>
+          <Link to={backTo} className="icon-btn" aria-label="Cancelar e voltar">
             <Icon name="close" />
           </Link>
         </div>
@@ -179,11 +205,11 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
                 {...p}
                 type="range"
                 min={1}
-                max={MAX_INSTALLMENTS}
+                max={maxInstallments}
                 value={installments}
                 onChange={(e) => setInstallments(Number(e.target.value))}
                 aria-valuetext={installments === 1 ? 'À vista' : `${installments} parcelas`}
-                style={{ ['--fill' as string]: `${((installments - 1) / (MAX_INSTALLMENTS - 1)) * 100}%` }}
+                style={{ ['--fill' as string]: `${((installments - 1) / (maxInstallments - 1)) * 100}%` }}
               />
               <span className="installments-value">{installments === 1 ? 'à vista' : `${installments}x`}</span>
             </div>
@@ -241,7 +267,7 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
           </p>
         </div>
         <Button type="submit" variant="ink" busy={busy} className="btn-block btn-lg" disabled={!ready}>
-          Registrar {cents > 0 ? formatMoney(cents / 100) : 'compra'}
+          {editing ? 'Salvar alterações' : <>Registrar {cents > 0 ? formatMoney(cents / 100) : 'compra'}</>}
         </Button>
       </aside>
     </form>

@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.devleo.contagora.purchase.PurchaseDtos.CreatePurchaseRequest;
 import br.com.devleo.contagora.purchase.PurchaseDtos.PurchaseResponse;
+import br.com.devleo.contagora.purchase.PurchaseDtos.UpdatePurchaseRequest;
 import br.com.devleo.contagora.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 
@@ -43,6 +45,12 @@ public class PurchaseController {
     @GetMapping("/purchases/{purchaseId}")
     public PurchaseResponse get(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId) {
         return PurchaseResponse.from(purchaseService.get(me.id(), purchaseId));
+    }
+
+    @PutMapping("/purchases/{purchaseId}")
+    public PurchaseResponse update(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId,
+            @Valid @RequestBody UpdatePurchaseRequest request) {
+        return PurchaseResponse.from(purchaseService.update(me.id(), purchaseId, request));
     }
 
     @DeleteMapping("/purchases/{purchaseId}")

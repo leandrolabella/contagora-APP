@@ -101,6 +101,81 @@ class ContagoraFlowTest {
     }
 
     @Test
+    void editarCompraRecalculaAsParcelasEMoveEntreFaturas() throws Exception {
+        ApiClient dani = ApiClient.register(mvc, "Dani");
+        ApiClient intruso = ApiClient.register(mvc, "Intruso");
+        long paiId = id(dani.post("/api/v1/people", "{\"name\":\"Pai\"}"));
+        long nubank = id(dani.post("/api/v1/cards",
+                "{\"nickname\":\"Nubank\",\"brand\":\"MASTERCARD\",\"closingDay\":28,\"dueDay\":8}"));
+        long itau = id(dani.post("/api/v1/cards",
+                "{\"nickname\":\"Itaú\",\"brand\":\"VISA\",\"closingDay\":5,\"dueDay\":15}"));
+
+        // 3x no Nubank, comprada em 10/03 -> abril, maio, junho
+        long purchaseId = id(dani.post("/api/v1/cards/" + nubank + "/purchases", """
+                {"personId": %d, "description": "TV", "totalAmount": 3000.00,
+                 "installmentCount": 3, "purchaseDate": "2026-03-10"}""".formatted(paiId)));
+        String url = "/api/v1/purchases/" + purchaseId;
+
+        // vira 2x no Itaú, da própria Dani, comprada em 06/03 (depois do fechamento do dia 5) -> abril e maio
+        dani.put(url, """
+                {"cardId": %d, "description": " TV 50\\" ", "totalAmount": 1000.01,
+                 "installmentCount": 2, "purchaseDate": "2026-03-06"}""".formatted(itau))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cardId").value(itau))
+                .andExpect(jsonPath("$.person.name").value("Dani"))
+                .andExpect(jsonPath("$.description").value("TV 50\""))
+                .andExpect(jsonPath("$.installmentCount").value(2))
+                .andExpect(jsonPath("$.installments", hasSize(2)))
+                .andExpect(jsonPath("$.installments[0].amount").value(500.01))
+                .andExpect(jsonPath("$.installments[0].statementMonth").value("2026-04"))
+                .andExpect(jsonPath("$.installments[1].amount").value(500.00))
+                .andExpect(jsonPath("$.installments[1].statementMonth").value("2026-05"));
+
+        // saiu do Nubank e de junho
+        dani.get("/api/v1/cards/" + nubank + "/statements/2026-04").andExpect(jsonPath("$.items", hasSize(0)));
+        dani.get("/api/v1/statements/2026-06").andExpect(jsonPath("$.items", hasSize(0)));
+        dani.get("/api/v1/cards/" + itau + "/statements/2026-05")
+                .andExpect(jsonPath("$.total").value(500.00))
+                .andExpect(jsonPath("$.items[0].installmentNumber").value(2))
+                .andExpect(jsonPath("$.items[0].installmentCount").value(2));
+
+        // aumentar as parcelas cria as que faltam, sem conflito de numeração
+        dani.put(url, """
+                {"cardId": %d, "personId": %d, "description": "TV", "totalAmount": 1000.00,
+                 "installmentCount": 4, "purchaseDate": "2026-03-06"}""".formatted(itau, paiId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.person.name").value("Pai"))
+                .andExpect(jsonPath("$.installments", hasSize(4)))
+                .andExpect(jsonPath("$.installments[3].number").value(4))
+                .andExpect(jsonPath("$.installments[3].statementMonth").value("2026-07"));
+        dani.get(url).andExpect(jsonPath("$.installments", hasSize(4)));
+
+        // validação e regras iguais às do cadastro
+        dani.put(url, "{\"description\":\"\",\"totalAmount\":0,\"purchaseDate\":null}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors", hasSize(4)));
+        dani.put(url, """
+                {"cardId": %d, "description": "TV", "totalAmount": 0.02,
+                 "installmentCount": 3, "purchaseDate": "2026-03-06"}""".formatted(itau))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("AMOUNT_TOO_SMALL"));
+
+        // outro usuário não edita a compra nem a move para um cartão que não é dele
+        long cartaoDoIntruso = id(intruso.post("/api/v1/cards",
+                "{\"nickname\":\"Meu\",\"brand\":\"ELO\",\"closingDay\":1,\"dueDay\":10}"));
+        String body = """
+                {"cardId": %d, "description": "Roubada", "totalAmount": 1, "purchaseDate": "2026-03-06"}""";
+        intruso.put(url, body.formatted(cartaoDoIntruso))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PURCHASE_NOT_FOUND"));
+        dani.put(url, body.formatted(cartaoDoIntruso))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CARD_NOT_FOUND"));
+        dani.get(url).andExpect(jsonPath("$.description").value("TV"));
+    }
+
+    @Test
     void validaDadosDaCompra() throws Exception {
         ApiClient carla = ApiClient.register(mvc, "Carla");
         long cardId = id(carla.post("/api/v1/cards",

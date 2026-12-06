@@ -69,4 +69,28 @@ public class Purchase {
         this.installmentCount = plan.size();
         plan.forEach(p -> installments.add(new Installment(this, p.number(), p.amount(), p.statementMonth())));
     }
+
+    /**
+     * Substitui os dados da compra e refaz as parcelas. As parcelas que continuam existindo (mesmo número) são
+     * atualizadas no lugar, e só as que sobram ou faltam são removidas ou criadas: assim o Hibernate nunca precisa
+     * inserir uma parcela com um número que ainda está ocupado (há um índice único em purchase_id + number).
+     */
+    public void update(Card card, Person person, String description, BigDecimal totalAmount, LocalDate purchaseDate,
+            List<PlannedInstallment> plan) {
+        this.card = card;
+        this.person = person;
+        this.description = description;
+        this.totalAmount = totalAmount;
+        this.purchaseDate = purchaseDate;
+        this.installmentCount = plan.size();
+
+        installments.removeIf(i -> i.getNumber() > plan.size());
+        for (PlannedInstallment p : plan) {
+            if (p.number() <= installments.size()) {
+                installments.get(p.number() - 1).reschedule(p.amount(), p.statementMonth());
+            } else {
+                installments.add(new Installment(this, p.number(), p.amount(), p.statementMonth()));
+            }
+        }
+    }
 }

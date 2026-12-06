@@ -27,6 +27,21 @@ public final class PurchaseDtos {
             @Min(1) @Max(72) Integer installmentCount,
             @NotNull LocalDate purchaseDate) {}
 
+    /**
+     * Edição completa da compra. As parcelas são recalculadas a partir dos novos dados.
+     *
+     * @param cardId           cartão da compra (pode mudar de cartão)
+     * @param personId         quem fez a compra; vazio = o próprio dono do cartão
+     * @param installmentCount número de parcelas; vazio = à vista (1)
+     */
+    public record UpdatePurchaseRequest(
+            @NotNull Long cardId,
+            Long personId,
+            @NotBlank @Size(max = 200) String description,
+            @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal totalAmount,
+            @Min(1) @Max(72) Integer installmentCount,
+            @NotNull LocalDate purchaseDate) {}
+
     public record PersonSummary(Long id, String name) {}
 
     public record InstallmentResponse(int number, BigDecimal amount, String statementMonth) {

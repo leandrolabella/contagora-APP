@@ -45,6 +45,11 @@ public class Installment {
         this.statementMonth = statementMonth.atDay(1);
     }
 
+    void reschedule(BigDecimal amount, YearMonth statementMonth) {
+        this.amount = amount;
+        this.statementMonth = statementMonth.atDay(1);
+    }
+
     public YearMonth getStatementYearMonth() {
         return YearMonth.from(statementMonth);
     }

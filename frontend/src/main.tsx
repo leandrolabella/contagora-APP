@@ -7,7 +7,7 @@ import { AppShell } from './components/AppShell';
 import { AccountPage } from './pages/AccountPage';
 import { CardsPage } from './pages/CardsPage';
 import { LoginPage } from './pages/LoginPage';
-import { NewPurchasePage } from './pages/NewPurchasePage';
+import { EditPurchasePage, NewPurchasePage } from './pages/NewPurchasePage';
 import { PeoplePage } from './pages/PeoplePage';
 import { PurchasePage } from './pages/PurchasePage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -29,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<StatementPage />} />
               <Route path="/nova-compra" element={<NewPurchasePage />} />
               <Route path="/compras/:id" element={<PurchasePage />} />
+              <Route path="/compras/:id/editar" element={<EditPurchasePage />} />
               <Route path="/cartoes" element={<CardsPage />} />
               <Route path="/pessoas" element={<PeoplePage />} />
               <Route path="/conta" element={<AccountPage />} />
