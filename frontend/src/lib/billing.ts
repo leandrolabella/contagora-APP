@@ -1,0 +1,26 @@
+import { addMonths, toMonth } from './months';
+
+// Mesma regra do backend (BillingCycle.java), usada só para PRÉ-VISUALIZAR em qual fatura a compra vai cair.
+// Quem decide de verdade é o servidor.
+//  - compras a partir do dia de fechamento vão para a fatura seguinte;
+//  - se vence depois do dia de fechamento, vence no mesmo mês; senão, no mês seguinte;
+//  - dias que não existem no mês viram o último dia do mês.
+
+function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+export function statementMonthFor(purchaseDateIso: string, closingDay: number, dueDay: number): string {
+  const [y, m, d] = purchaseDateIso.split('-').map(Number);
+  const closingThisMonth = Math.min(closingDay, daysInMonth(y, m));
+  let closingMonth = toMonth(y, m);
+  if (d >= closingThisMonth) closingMonth = addMonths(closingMonth, 1);
+  return dueDay > closingDay ? closingMonth : addMonths(closingMonth, 1);
+}
+
+/** Mesma divisão do backend: centavos que sobram vão para a 1ª parcela. */
+export function splitInstallments(totalCents: number, count: number): number[] {
+  const base = Math.floor(totalCents / count);
+  const remainder = totalCents - base * count;
+  return Array.from({ length: count }, (_, i) => (i === 0 ? base + remainder : base));
+}

@@ -1,0 +1,20 @@
+# Profile de desenvolvimento local: aponta para o Postgres do docker-compose (porta 5434).
+# Ative com SPRING_PROFILES_ACTIVE=dev (ou no Run Configuration da IDE).
+server:
+  port: 8081                       # porta própria do Contagora (o Vite em 5174 repassa /api para cá)
+  servlet:
+    session:
+      cookie:
+        secure: false              # http://localhost
+
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5434/contagora
+    username: contagora
+    password: contagora
+  jpa:
+    show-sql: true
+
+logging:
+  level:
+    br.com.devleo.contagora: debug

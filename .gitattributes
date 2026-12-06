@@ -1,0 +1,7 @@
+# Finais de linha normalizados no repositório (LF); scripts .cmd do Windows ficam com CRLF.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
+*.jpg binary

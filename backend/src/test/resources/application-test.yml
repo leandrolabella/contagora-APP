@@ -1,0 +1,14 @@
+# Profile dos testes de integração. O datasource vem do container Testcontainers (@ServiceConnection).
+logging:
+  level:
+    br.com.devleo.contagora: info
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+contagora:
+  rate-limit:
+    enabled: false                 # os testes fazem muitos cadastros/logins seguidos do mesmo "IP"

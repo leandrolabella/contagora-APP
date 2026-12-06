@@ -1,0 +1,81 @@
+package br.com.devleo.contagora.card;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import br.com.devleo.contagora.card.CardDtos.CardRequest;
+import br.com.devleo.contagora.common.error.ApiException;
+import br.com.devleo.contagora.purchase.PurchaseRepository;
+import br.com.devleo.contagora.user.User;
+import br.com.devleo.contagora.user.UserRepository;
+
+@Service
+public class CardService {
+
+    private final CardRepository cards;
+    private final UserRepository users;
+    private final PurchaseRepository purchases;
+
+    public CardService(CardRepository cards, UserRepository users, PurchaseRepository purchases) {
+        this.cards = cards;
+        this.users = users;
+        this.purchases = purchases;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Card> list(Long userId) {
+        requireUser(userId);
+        return cards.findAllByUserId(userId);
+    }
+
+    @Transactional
+    public Card create(Long userId, CardRequest request) {
+        User user = requireUser(userId);
+        String nickname = request.nickname().trim();
+        requireUniqueNickname(userId, nickname, null);
+        return cards.save(new Card(user, nickname, request.brand(), request.closingDay(), request.dueDay()));
+    }
+
+    /**
+     * Atualiza o cartão. Mudar fechamento/vencimento vale para as compras registradas daqui em diante;
+     * as parcelas já lançadas continuam nas faturas em que foram calculadas.
+     */
+    @Transactional
+    public Card update(Long userId, Long cardId, CardRequest request) {
+        Card card = get(userId, cardId);
+        String nickname = request.nickname().trim();
+        requireUniqueNickname(userId, nickname, cardId);
+        card.update(nickname, request.brand(), request.closingDay(), request.dueDay());
+        return card;
+    }
+
+    @Transactional
+    public void delete(Long userId, Long cardId) {
+        Card card = get(userId, cardId);
+        if (purchases.existsByCardId(cardId)) {
+            throw ApiException.conflict("CARD_HAS_PURCHASES",
+                    "Este cartão tem compras registradas. Remova as compras antes de removê-lo.");
+        }
+        cards.delete(card);
+    }
+
+    /** Busca o cartão garantindo que ele pertence ao usuário. */
+    @Transactional(readOnly = true)
+    public Card get(Long userId, Long cardId) {
+        return cards.findByIdAndUserId(cardId, userId)
+                .orElseThrow(() -> ApiException.notFound("CARD_NOT_FOUND", "Cartão não encontrado."));
+    }
+
+    private User requireUser(Long userId) {
+        return users.findById(userId)
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));
+    }
+
+    private void requireUniqueNickname(Long userId, String nickname, Long exceptId) {
+        if (cards.existsByNickname(userId, nickname, exceptId)) {
+            throw ApiException.conflict("CARD_NICKNAME_IN_USE", "Já existe um cartão com este apelido.");
+        }
+    }
+}

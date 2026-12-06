@@ -1,0 +1,45 @@
+# Configuração base. Dados sensíveis vêm de variáveis de ambiente, sem default.
+# Para rodar localmente, ative o profile "dev" (application-dev.yml), que aponta para o docker-compose.
+spring:
+  application:
+    name: contagora
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate        # o schema é do Flyway; o Hibernate só confere o mapeamento
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  session:
+    timeout: 30d
+    jdbc:
+      initialize-schema: never     # tabelas spring_session vêm da migration V2
+      cleanup-cron: "0 */10 * * * *"
+
+server:
+  servlet:
+    session:
+      timeout: 30d
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: true               # só HTTPS; no profile dev fica false
+        same-site: lax
+  forward-headers-strategy: native
+
+contagora:
+  rate-limit:
+    enabled: true
+    auth-per-minute: 10            # tentativas por minuto, por IP, em login/cadastro/troca de senha

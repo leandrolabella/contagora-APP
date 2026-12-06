@@ -1,0 +1,53 @@
+package br.com.devleo.contagora.purchase;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+import br.com.devleo.contagora.purchase.PurchaseDtos.CreatePurchaseRequest;
+import br.com.devleo.contagora.purchase.PurchaseDtos.PurchaseResponse;
+import br.com.devleo.contagora.security.AuthenticatedUser;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/v1")
+public class PurchaseController {
+
+    private final PurchaseService purchaseService;
+
+    public PurchaseController(PurchaseService purchaseService) {
+        this.purchaseService = purchaseService;
+    }
+
+    @PostMapping("/cards/{cardId}/purchases")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PurchaseResponse create(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long cardId,
+            @Valid @RequestBody CreatePurchaseRequest request) {
+        return PurchaseResponse.from(purchaseService.create(me.id(), cardId, request));
+    }
+
+    @GetMapping("/cards/{cardId}/purchases")
+    public List<PurchaseResponse> listByCard(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long cardId) {
+        return purchaseService.listByCard(me.id(), cardId).stream().map(PurchaseResponse::from).toList();
+    }
+
+    @GetMapping("/purchases/{purchaseId}")
+    public PurchaseResponse get(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId) {
+        return PurchaseResponse.from(purchaseService.get(me.id(), purchaseId));
+    }
+
+    @DeleteMapping("/purchases/{purchaseId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId) {
+        purchaseService.delete(me.id(), purchaseId);
+    }
+}

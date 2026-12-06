@@ -1,0 +1,27 @@
+# Ambiente local do Contagora (infra própria, independente de qualquer outro projeto).
+#   Subir o banco:   docker compose up -d db
+#   Derrubar:        docker compose down        (os dados ficam no volume)
+#   Zerar o banco:   docker compose down -v
+name: contagora
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: contagora-db
+    environment:
+      POSTGRES_DB: contagora
+      POSTGRES_USER: contagora
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-contagora}
+      TZ: UTC
+    ports:
+      - "5434:5432"     # 5434 no host: não colide com Postgres local (5432) nem com outros projetos
+    volumes:
+      - contagora-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contagora -d contagora"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  contagora-pgdata:
