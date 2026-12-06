@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { errorMessage } from '../api/client';
+import { initials } from '../lib/colors';
 import { formatCents } from '../lib/money';
 import { Icon, type IconName } from './Icon';
 
@@ -16,7 +17,7 @@ export function FullPageSpinner() {
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'danger-ghost' | 'ghost' | 'lime' | 'ink';
   icon?: IconName;
   busy?: boolean;
 };
@@ -69,10 +70,18 @@ export function Field({
 export function MoneyInput({
   cents,
   onChange,
+  hero,
   ...rest
-}: { cents: number; onChange: (cents: number) => void; id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }) {
+}: {
+  cents: number;
+  onChange: (cents: number) => void;
+  hero?: boolean;
+  id?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
+}) {
   return (
-    <div className="money-input">
+    <div className={hero ? 'money-input money-hero' : 'money-input'}>
       <span aria-hidden="true">R$</span>
       <input
         {...rest}
@@ -203,6 +212,11 @@ export function ConfirmDialog({
   );
 }
 
-export function PersonDot({ color }: { color: string }) {
-  return <span className="person-dot" style={{ background: color }} aria-hidden="true" />;
+/** Bolinha com as iniciais na cor da pessoa. */
+export function Avatar({ name, color, size = 36 }: { name: string; color: string; size?: number }) {
+  return (
+    <span className="avatar-bubble" style={{ background: color, width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
 }

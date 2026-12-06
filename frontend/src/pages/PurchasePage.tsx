@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { cardsApi, purchasesApi } from '../api/endpoints';
+import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
 import { Icon } from '../components/Icon';
-import { Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
+import { Avatar, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
+import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
-import { formatDate, monthLabel } from '../lib/months';
+import { currentMonth, formatDate, monthLabel } from '../lib/months';
 import { useLoad } from '../lib/useLoad';
 
+/** Detalhe da compra em formato de "recibo", com a linha do tempo das parcelas. */
 export function PurchasePage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
-  const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list()]), [id]);
+  const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list(), peopleApi.list()]), [id]);
 
   if (data.error) return <ErrorState error={data.error} onRetry={data.reload} />;
   if (!data.data)
@@ -21,60 +23,65 @@ export function PurchasePage() {
       </div>
     );
 
-  const [purchase, cards] = data.data;
+  const [purchase, cards, people] = data.data;
   const card = cards.find((c) => c.id === purchase.cardId);
+  const person = people.find((p) => p.id === purchase.person.id);
+  const owner = person?.owner ?? false;
   const first = purchase.installments[0].statementMonth;
+  const today = currentMonth();
+  const charged = purchase.installments.filter((i) => i.statementMonth < today).length;
 
   return (
     <div className="page narrow">
       <Link to={`/?mes=${first}&cartao=${purchase.cardId}`} className="back-link">
-        <Icon name="arrowLeft" size={18} /> Voltar para a fatura
+        <Icon name="arrowLeft" size={18} /> Voltar ao acerto
       </Link>
-      <section className="panel stack">
-        <div>
-          <span className="eyebrow">{card?.nickname}</span>
-          <h1 className="page-title">{purchase.description}</h1>
-        </div>
-        <dl className="details">
-          <div>
-            <dt>Valor total</dt>
-            <dd className="amount">{formatMoney(purchase.totalAmount)}</dd>
-          </div>
-          <div>
-            <dt>Quem comprou</dt>
-            <dd>{purchase.person.name}</dd>
-          </div>
-          <div>
-            <dt>Data</dt>
-            <dd>{formatDate(purchase.purchaseDate)}</dd>
-          </div>
-          <div>
-            <dt>Parcelas</dt>
-            <dd>{purchase.installmentCount === 1 ? 'À vista' : `${purchase.installmentCount}x`}</dd>
-          </div>
-        </dl>
 
-        <h2 className="panel-title">Em quais faturas</h2>
-        <ul className="installments">
-          {purchase.installments.map((i) => (
-            <li key={i.number}>
-              <Link to={`/?mes=${i.statementMonth}&cartao=${purchase.cardId}`}>
-                <span className="badge">
-                  {i.number}/{purchase.installmentCount}
-                </span>
-                <span>{monthLabel(i.statementMonth)}</span>
-                <span className="amount">{formatMoney(i.amount)}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+      <article className="ticket">
+        <header className="ticket-head">
+          <Avatar name={owner ? 'Você' : purchase.person.name} color={personColor(purchase.person.id, owner)} size={56} />
+          <div>
+            <span className="kicker">{card?.nickname}</span>
+            <h1>{purchase.description}</h1>
+            <p className="muted">
+              {owner ? 'Você' : purchase.person.name} · {formatDate(purchase.purchaseDate)}
+            </p>
+          </div>
+        </header>
 
-        <div className="row-end">
-          <Button variant="danger" icon="trash" onClick={() => setConfirming(true)}>
-            Excluir compra
-          </Button>
-        </div>
-      </section>
+        <p className="ticket-total">{formatMoney(purchase.totalAmount)}</p>
+        <p className="ticket-sub">{purchase.installmentCount === 1 ? 'À vista' : `${purchase.installmentCount}x`}</p>
+
+        {purchase.installmentCount > 1 && (
+          <div className="progress" aria-label={`${charged} de ${purchase.installmentCount} parcelas já em faturas passadas`}>
+            <span style={{ width: `${(charged / purchase.installmentCount) * 100}%` }} />
+          </div>
+        )}
+
+        <ol className="steps">
+          {purchase.installments.map((i) => {
+            const status = i.statementMonth < today ? 'past' : i.statementMonth === today ? 'now' : 'future';
+            return (
+              <li key={i.number} className={`step step-${status}`} style={{ ['--i' as string]: i.number }}>
+                <Link to={`/?mes=${i.statementMonth}&cartao=${purchase.cardId}`}>
+                  <span className="step-dot" aria-hidden="true">
+                    {status === 'past' ? <Icon name="check" size={12} /> : i.number}
+                  </span>
+                  <span className="step-month">
+                    {monthLabel(i.statementMonth)}
+                    <small>{status === 'past' ? 'fatura passada' : status === 'now' ? 'fatura deste mês' : 'próximas faturas'}</small>
+                  </span>
+                  <span className="step-amount">{formatMoney(i.amount)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </article>
+
+      <Button variant="danger-ghost" icon="trash" onClick={() => setConfirming(true)} className="btn-block">
+        Excluir compra
+      </Button>
 
       <ConfirmDialog
         open={confirming}
@@ -91,7 +98,7 @@ export function PurchasePage() {
           await purchasesApi.remove(id);
           navigate(`/?mes=${first}&cartao=${purchase.cardId}`, {
             replace: true,
-            state: { flash: `Compra "${purchase.description}" excluída.` },
+            state: { flash: `"${purchase.description}" foi excluída.` },
           });
         }}
       />

@@ -12,6 +12,10 @@ const PATHS = {
   logout: 'M15 4h4v16h-4M10 17l5-5-5-5M15 12H3',
   close: 'M6 6l12 12M18 6L6 18',
   arrowLeft: 'M19 12H5M11 18l-6-6 6-6',
+  share: 'M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
+  calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+  check: 'M5 12.5l4.5 4.5L19 7',
+  pie: 'M12 3a9 9 0 1 0 9 9h-9V3zM15 2.5A9 9 0 0 1 21.5 9H15V2.5z',
 } as const;
 
 export type IconName = keyof typeof PATHS;

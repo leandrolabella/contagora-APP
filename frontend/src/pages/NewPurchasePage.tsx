@@ -2,8 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
-import type { Card, Person } from '../api/types';
-import { Alert, Button, EmptyState, ErrorState, Field, MoneyInput, PersonDot, Spinner } from '../components/ui';
+import { BRAND_LABEL, type Card, type Person } from '../api/types';
+import { Icon } from '../components/Icon';
+import { Alert, Avatar, Button, EmptyState, ErrorState, Field, MoneyInput, Spinner } from '../components/ui';
 import { splitInstallments, statementMonthFor } from '../lib/billing';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
@@ -12,6 +13,7 @@ import { useLoad } from '../lib/useLoad';
 
 const LAST_CARD_KEY = 'contagora:lastCardId';
 const MAX_INSTALLMENTS = 24;
+const PREVIEW_BARS = 12;
 
 export function NewPurchasePage() {
   const data = useLoad(() => Promise.all([cardsApi.list(), peopleApi.list()]), []);
@@ -30,7 +32,7 @@ export function NewPurchasePage() {
       <div className="page">
         <EmptyState icon="card" title="Cadastre um cartão primeiro">
           <p>Para registrar uma compra, o Contagora precisa saber em qual cartão ela foi feita.</p>
-          <Link to="/cartoes?novo=1" className="btn btn-primary">
+          <Link to="/cartoes?novo=1" className="btn btn-ink">
             Cadastrar cartão
           </Link>
         </EmptyState>
@@ -57,9 +59,12 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
   useEffect(() => localStorage.setItem(LAST_CARD_KEY, String(cardId)), [cardId]);
 
   const card = cards.find((c) => c.id === cardId)!;
+  const person = people.find((p) => p.id === personId)!;
   const apiError = error instanceof ApiError ? error : undefined;
   const firstMonth = date ? statementMonthFor(date, card.closingDay, card.dueDay) : null;
-  const parts = cents >= installments ? splitInstallments(cents, installments) : null;
+  const parts = splitInstallments(Math.max(cents, installments), installments);
+  const tooSmall = cents > 0 && cents < installments;
+  const ready = description.trim() !== '' && cents > 0 && !tooSmall && !!date;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -75,7 +80,7 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
       });
       const first = purchase.installments[0].statementMonth;
       navigate(`/?mes=${first}&cartao=${cardId}`, {
-        state: { flash: `Compra "${purchase.description}" registrada na fatura de ${monthLabel(first).toLowerCase()}.` },
+        state: { flash: `"${purchase.description}" entrou no acerto de ${monthLabel(first).toLowerCase()}.` },
       });
     } catch (err) {
       setError(err);
@@ -84,104 +89,162 @@ function PurchaseForm({ cards, people }: { cards: Card[]; people: Person[] }) {
   }
 
   return (
-    <div className="page narrow">
-      <h1 className="page-title">Nova compra</h1>
-      <form className="stack panel" onSubmit={submit} noValidate>
+    <form className="compose" onSubmit={submit} noValidate>
+      <div className="compose-main">
+        <div className="compose-head">
+          <span className="kicker">Nova compra</span>
+          <Link to="/" className="icon-btn" aria-label="Cancelar e voltar">
+            <Icon name="close" />
+          </Link>
+        </div>
+
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
 
-        <Field label="Cartão">
-          {(p) => (
-            <select {...p} value={cardId} onChange={(e) => setCardId(Number(e.target.value))}>
-              {cards.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nickname}
-                </option>
-              ))}
-            </select>
-          )}
+        <Field
+          label="Quanto foi?"
+          error={apiError?.fieldError('totalAmount') ?? (tooSmall ? 'Valor pequeno demais para tantas parcelas.' : undefined)}
+        >
+          {(p) => <MoneyInput {...p} hero cents={cents} onChange={setCents} />}
         </Field>
 
         <fieldset className="field">
-          <legend>Quem comprou</legend>
-          <div className="chips wrap">
+          <legend>Quem comprou?</legend>
+          <div className="who">
             {people.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className="chip"
+                className="who-option"
                 aria-pressed={personId === p.id}
                 onClick={() => setPersonId(p.id)}
               >
-                <PersonDot color={personColor(p.id, p.owner)} />
-                {p.owner ? `${p.name} (você)` : p.name}
+                <Avatar name={p.owner ? 'Você' : p.name} color={personColor(p.id, p.owner)} size={52} />
+                <span>{p.owner ? 'Você' : p.name}</span>
               </button>
             ))}
-            <Link to="/pessoas" className="chip chip-dashed">
-              + Pessoa
+            <Link to="/pessoas" className="who-option who-add">
+              <span className="who-add-circle">
+                <Icon name="plus" />
+              </span>
+              <span>Pessoa</span>
             </Link>
           </div>
         </fieldset>
 
-        <Field label="Descrição" error={apiError?.fieldError('description')}>
-          {(p) => (
-            <input
-              {...p}
-              required
-              maxLength={200}
-              placeholder="Ex.: Geladeira, mercado, farmácia"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          )}
-        </Field>
+        <fieldset className="field">
+          <legend>Em qual cartão?</legend>
+          <div className="card-picker">
+            {cards.map((c, i) => (
+              <button
+                key={c.id}
+                type="button"
+                className={`mini-card mini-card-${i % 4}`}
+                aria-pressed={cardId === c.id}
+                onClick={() => setCardId(c.id)}
+              >
+                <span className="mini-card-brand">{BRAND_LABEL[c.brand]}</span>
+                <span className="mini-card-name">{c.nickname}</span>
+                {cardId === c.id && (
+                  <span className="mini-card-check">
+                    <Icon name="check" size={14} />
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </fieldset>
 
         <div className="grid-2">
-          <Field label="Valor total" error={apiError?.fieldError('totalAmount')}>
-            {(p) => <MoneyInput {...p} cents={cents} onChange={setCents} />}
-          </Field>
-          <Field label="Parcelas" error={apiError?.fieldError('installmentCount')}>
+          <Field label="O que foi?" error={apiError?.fieldError('description')}>
             {(p) => (
-              <select {...p} value={installments} onChange={(e) => setInstallments(Number(e.target.value))}>
-                {Array.from({ length: MAX_INSTALLMENTS }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n === 1 ? 'À vista' : `${n}x`}
-                  </option>
-                ))}
-              </select>
+              <input
+                {...p}
+                required
+                maxLength={200}
+                placeholder="Geladeira, mercado..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
             )}
+          </Field>
+          <Field label="Quando?" error={apiError?.fieldError('purchaseDate')}>
+            {(p) => <input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
           </Field>
         </div>
 
-        <Field label="Data da compra" error={apiError?.fieldError('purchaseDate')}>
-          {(p) => <input {...p} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />}
+        <Field label="Parcelas" error={apiError?.fieldError('installmentCount')}>
+          {(p) => (
+            <div className="installments-control">
+              <input
+                {...p}
+                type="range"
+                min={1}
+                max={MAX_INSTALLMENTS}
+                value={installments}
+                onChange={(e) => setInstallments(Number(e.target.value))}
+                aria-valuetext={installments === 1 ? 'À vista' : `${installments} parcelas`}
+                style={{ ['--fill' as string]: `${((installments - 1) / (MAX_INSTALLMENTS - 1)) * 100}%` }}
+              />
+              <span className="installments-value">{installments === 1 ? 'à vista' : `${installments}x`}</span>
+            </div>
+          )}
         </Field>
+      </div>
 
-        {firstMonth && parts && (
-          <div className="preview" aria-live="polite">
-            <p>
-              {installments === 1 ? (
-                <>
-                  Cai na fatura de <strong>{monthLabel(firstMonth).toLowerCase()}</strong>.
-                </>
-              ) : (
-                <>
-                  <strong>{installments}x</strong> de {formatMoney(parts[parts.length - 1] / 100)}
-                  {parts[0] !== parts[parts.length - 1] && <> (1ª de {formatMoney(parts[0] / 100)})</>}, de{' '}
-                  <strong>{shortMonthLabel(firstMonth)}</strong> a <strong>{shortMonthLabel(addMonths(firstMonth, installments - 1))}</strong>.
-                </>
-              )}
-            </p>
-            <p className="muted small">
-              {card.nickname} fecha dia {card.closingDay} e vence dia {card.dueDay}.
-            </p>
+      <aside className="compose-preview" aria-live="polite">
+        <div className="receipt">
+          <span className="kicker">Como fica</span>
+          <div className="receipt-who">
+            <Avatar name={person.owner ? 'Você' : person.name} color={personColor(person.id, person.owner)} size={44} />
+            <div>
+              <strong>{description.trim() || 'Nova compra'}</strong>
+              <small>
+                {person.owner ? 'Você' : person.name} · {card.nickname}
+              </small>
+            </div>
           </div>
-        )}
-
-        <Button type="submit" busy={busy} className="btn-block" disabled={!description.trim() || cents === 0 || !date}>
-          Registrar compra
+          <p className="receipt-total">{formatMoney(cents / 100)}</p>
+          {firstMonth && cents > 0 && !tooSmall ? (
+            <>
+              <p className="receipt-line">
+                {installments === 1 ? (
+                  <>
+                    Entra no acerto de <strong>{monthLabel(firstMonth).toLowerCase()}</strong>
+                  </>
+                ) : (
+                  <>
+                    <strong>{installments}x</strong> de {formatMoney(parts[parts.length - 1] / 100)}
+                    {parts[0] !== parts[parts.length - 1] && <> (1ª de {formatMoney(parts[0] / 100)})</>}
+                  </>
+                )}
+              </p>
+              <div className="receipt-bars" aria-hidden="true">
+                {parts.slice(0, PREVIEW_BARS).map((_, i) => (
+                  <span key={`${installments}-${i}`} style={{ ['--i' as string]: i }}>
+                    <i />
+                    <small>{shortMonthLabel(addMonths(firstMonth, i)).split('/')[0]}</small>
+                  </span>
+                ))}
+                {installments > PREVIEW_BARS && <em>+{installments - PREVIEW_BARS}</em>}
+              </div>
+              {installments > 1 && (
+                <p className="receipt-note">
+                  De {shortMonthLabel(firstMonth)} a {shortMonthLabel(addMonths(firstMonth, installments - 1))}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="receipt-note">Digite o valor para ver em quais faturas a compra cai.</p>
+          )}
+          <p className="receipt-note">
+            {card.nickname}: fecha dia {card.closingDay}, vence dia {card.dueDay}.
+          </p>
+        </div>
+        <Button type="submit" variant="ink" busy={busy} className="btn-block btn-lg" disabled={!ready}>
+          Registrar {cents > 0 ? formatMoney(cents / 100) : 'compra'}
         </Button>
-      </form>
-    </div>
+      </aside>
+    </form>
   );
 }
 

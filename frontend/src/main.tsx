@@ -12,6 +12,7 @@ import { PeoplePage } from './pages/PeoplePage';
 import { PurchasePage } from './pages/PurchasePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { StatementPage } from './pages/StatementPage';
+import '@fontsource-variable/outfit';
 import './styles.css';
 
 createRoot(document.getElementById('root')!).render(

@@ -1,71 +1,88 @@
-import { NavLink, Outlet, Link } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useMe } from '../auth/AuthContext';
+import { OWNER_COLOR } from '../lib/colors';
 import { Icon, type IconName } from './Icon';
+import { Avatar } from './ui';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
-  { to: '/', label: 'Fatura', icon: 'receipt', end: true },
+  { to: '/', label: 'Acerto', icon: 'pie', end: true },
   { to: '/cartoes', label: 'Cartões', icon: 'card' },
   { to: '/pessoas', label: 'Pessoas', icon: 'people' },
+  { to: '/conta', label: 'Conta', icon: 'user' },
 ];
 
+export function Logo() {
+  return (
+    <span className="logo">
+      <span className="logo-mark" aria-hidden="true">
+        <span />
+        <span />
+      </span>
+      contagora
+    </span>
+  );
+}
+
+/**
+ * Computador: barra lateral escura com a navegação e o botão de nova compra.
+ * Celular: cabeçalho simples + uma doca flutuante (pílula) com as seções e o "+".
+ */
 export function AppShell() {
   const me = useMe();
   return (
-    <div className="app">
+    <div className="shell">
       <a href="#main" className="skip-link">
         Pular para o conteúdo
       </a>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <Link to="/" className="brand" aria-label="Contagora, início">
-            <img src="/favicon.svg" alt="" width={28} height={28} />
-            <span>Contagora</span>
-          </Link>
-          <nav className="desktop-nav" aria-label="Principal">
-            {NAV.map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.end}>
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-          <div className="topbar-actions">
-            <Link to="/nova-compra" className="btn btn-primary desktop-only">
-              <Icon name="plus" size={18} />
-              Nova compra
-            </Link>
-            <NavLink to="/conta" className="avatar desktop-only" aria-label={`Minha conta (${me.name})`} title="Minha conta">
-              {me.name.trim().charAt(0).toUpperCase()}
+
+      <aside className="sidebar" aria-label="Navegação">
+        <Link to="/" className="sidebar-logo" aria-label="Contagora, início">
+          <Logo />
+        </Link>
+        <Link to="/nova-compra" className="btn btn-lime btn-block sidebar-cta">
+          <Icon name="plus" size={20} />
+          Nova compra
+        </Link>
+        <nav className="sidebar-nav" aria-label="Principal">
+          {NAV.map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}>
+              <Icon name={item.icon} />
+              {item.label}
             </NavLink>
-          </div>
+          ))}
+        </nav>
+        <div className="sidebar-me">
+          <Avatar name={me.name} color={OWNER_COLOR} size={36} />
+          <span>
+            <strong>{me.name}</strong>
+            <small>{me.email}</small>
+          </span>
         </div>
+      </aside>
+
+      <header className="mobile-header">
+        <Link to="/" aria-label="Contagora, início">
+          <Logo />
+        </Link>
+        <Link to="/conta" aria-label={`Minha conta (${me.name})`}>
+          <Avatar name={me.name} color={OWNER_COLOR} size={34} />
+        </Link>
       </header>
 
-      <main id="main" className="content">
+      <main id="main" className="main">
         <Outlet />
       </main>
 
-      <nav className="tabbar" aria-label="Principal">
-        <NavLink to="/" end>
-          <Icon name="receipt" />
-          <span>Fatura</span>
-        </NavLink>
-        <NavLink to="/cartoes">
-          <Icon name="card" />
-          <span>Cartões</span>
-        </NavLink>
-        <NavLink to="/nova-compra" className="tab-add" aria-label="Nova compra">
-          <span className="tab-add-circle">
-            <Icon name="plus" size={26} />
-          </span>
-        </NavLink>
-        <NavLink to="/pessoas">
-          <Icon name="people" />
-          <span>Pessoas</span>
-        </NavLink>
-        <NavLink to="/conta">
-          <Icon name="user" />
-          <span>Conta</span>
-        </NavLink>
+      <nav className="dock" aria-label="Principal">
+        {NAV.slice(0, 3).map((item) => (
+          <NavLink key={item.to} to={item.to} end={item.end} aria-label={item.label}>
+            <Icon name={item.icon} size={22} />
+            <span>{item.label}</span>
+          </NavLink>
+        ))}
+        <Link to="/nova-compra" className="dock-add" aria-label="Nova compra">
+          <Icon name="plus" size={26} />
+        </Link>
       </nav>
     </div>
   );

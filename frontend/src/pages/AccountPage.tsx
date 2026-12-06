@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, errorMessage } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { useAuth, useMe } from '../auth/AuthContext';
-import { Alert, Button, Field } from '../components/ui';
+import { Alert, Avatar, Button, Field } from '../components/ui';
+import { OWNER_COLOR } from '../lib/colors';
 
 export function AccountPage() {
   const me = useMe();
@@ -33,22 +34,17 @@ export function AccountPage() {
 
   return (
     <div className="page narrow">
-      <h1 className="page-title">Minha conta</h1>
-      <section className="panel">
-        <dl className="details">
-          <div>
-            <dt>Nome</dt>
-            <dd>{me.name}</dd>
-          </div>
-          <div>
-            <dt>E-mail</dt>
-            <dd>{me.email}</dd>
-          </div>
-        </dl>
+      <section className="profile">
+        <Avatar name={me.name} color={OWNER_COLOR} size={72} />
+        <div>
+          <span className="kicker">Minha conta</span>
+          <h1 className="display">{me.name}</h1>
+          <p className="muted">{me.email}</p>
+        </div>
       </section>
 
-      <form className="panel stack" onSubmit={changePassword} noValidate>
-        <h2 className="panel-title">Trocar senha</h2>
+      <form className="surface stack" onSubmit={changePassword} noValidate>
+        <h2 className="section-title">Trocar senha</h2>
         {saved && <Alert tone="success">Senha alterada. Os outros aparelhos conectados foram desconectados.</Alert>}
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
         <Field label="Senha atual">
@@ -60,13 +56,13 @@ export function AccountPage() {
           {(p) => <input {...p} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
         </Field>
         <div className="row-end">
-          <Button type="submit" busy={busy} disabled={!current || !next}>
+          <Button type="submit" variant="ink" busy={busy} disabled={!current || !next}>
             Trocar senha
           </Button>
         </div>
       </form>
 
-      <Button variant="secondary" icon="logout" className="btn-block" onClick={logout}>
+      <Button variant="danger-ghost" icon="logout" className="btn-block" onClick={logout}>
         Sair
       </Button>
     </div>

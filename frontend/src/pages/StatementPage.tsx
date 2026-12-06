@@ -1,27 +1,56 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { cardsApi, statementsApi } from '../api/endpoints';
-import type { Statement } from '../api/types';
+import type { Card, PersonTotal, Statement } from '../api/types';
 import { Icon } from '../components/Icon';
-import { Alert, Button, EmptyState, ErrorState, IconButton, PersonDot, Spinner } from '../components/ui';
+import { Alert, Avatar, Button, EmptyState, ErrorState, Spinner } from '../components/ui';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
-import { addMonths, currentMonth, formatDate, formatShortDate, isValidMonth, monthLabel, shortMonthLabel } from '../lib/months';
+import { useCountUp } from '../lib/motion';
+import { addMonths, currentMonth, formatDate, formatShortDate, isValidMonth, monthLabel, parseMonth, shortMonthLabel } from '../lib/months';
 import { useLoad } from '../lib/useLoad';
 
-export function StatementPage() {
-  const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
-  const flash = (useLocation().state as { flash?: string } | null)?.flash;
+/** Quantos meses a linha do tempo mostra antes e depois do mês "âncora". */
+const BEFORE = 5;
+const AFTER = 6;
 
+export function StatementPage() {
+  const cards = useLoad(() => cardsApi.list(), []);
+
+  if (cards.error) return <ErrorState error={cards.error} onRetry={cards.reload} />;
+  if (!cards.data) return <PageSpinner />;
+  if (cards.data.length === 0) {
+    return (
+      <div className="page">
+        <EmptyState icon="card" title="Comece pelo seu cartão">
+          <p>Informe o dia em que a fatura fecha e o dia em que ela vence. Assim o Contagora sabe em qual fatura cai cada parcela.</p>
+          <Link to="/cartoes?novo=1" className="btn btn-ink">
+            Cadastrar cartão
+          </Link>
+        </EmptyState>
+      </div>
+    );
+  }
+  return <Acerto cards={cards.data} />;
+}
+
+function Acerto({ cards }: { cards: Card[] }) {
+  const [params, setParams] = useSearchParams();
+  const flash = (useLocation().state as { flash?: string } | null)?.flash;
   const month = isValidMonth(params.get('mes')) ? params.get('mes')! : currentMonth();
   const cardId = Number(params.get('cartao')) || null;
   const [personFilter, setPersonFilter] = useState<number | null>(null);
 
-  const cards = useLoad(() => cardsApi.list(), []);
-  const statement = useLoad(
-    () => (cardId ? statementsApi.ofCard(cardId, month) : statementsApi.ofUser(month)),
-    [cardId, month],
+  // A linha do tempo fica parada enquanto o mês escolhido estiver dentro dela; senão, recentra.
+  const [anchor, setAnchor] = useState(month);
+  const months = useMemo(() => Array.from({ length: BEFORE + AFTER + 1 }, (_, i) => addMonths(anchor, i - BEFORE)), [anchor]);
+  useEffect(() => {
+    if (!months.includes(month)) setAnchor(month);
+  }, [month, months]);
+
+  const statements = useLoad(
+    () => Promise.all(months.map((m) => (cardId ? statementsApi.ofCard(cardId, m) : statementsApi.ofUser(m)))),
+    [months, cardId],
   );
 
   function update(next: { mes?: string; cartao?: number | null }) {
@@ -35,169 +64,287 @@ export function StatementPage() {
     setParams(p, { replace: true });
   }
 
-  if (cards.error) return <ErrorState error={cards.error} onRetry={cards.reload} />;
-  if (!cards.data) return <PageSpinner />;
-
-  if (cards.data.length === 0) {
-    return (
-      <div className="page">
-        <EmptyState icon="card" title="Comece cadastrando um cartão">
-          <p>Informe o dia em que a fatura fecha e o dia em que ela vence. Assim o Contagora sabe em qual fatura cai cada parcela.</p>
-          <Link to="/cartoes?novo=1" className="btn btn-primary">
-            Cadastrar cartão
-          </Link>
-        </EmptyState>
-      </div>
-    );
-  }
-
-  const data = statement.data;
-  const items = data?.items.filter((i) => personFilter === null || i.personId === personFilter) ?? [];
+  const all = statements.data;
+  const statement = all?.[months.indexOf(month)];
 
   return (
     <div className="page">
       {flash && <Alert tone="success">{flash}</Alert>}
 
-      <div className="month-nav">
-        <IconButton icon="chevronLeft" label="Mês anterior" onClick={() => update({ mes: addMonths(month, -1) })} />
-        <div className="month-nav-title">
-          <span className="eyebrow">Fatura de</span>
-          <h1>{monthLabel(month)}</h1>
+      <div className="acerto-head">
+        <div>
+          <span className="kicker">Acerto do mês</span>
+          <h1 className="display">{monthLabel(month)}</h1>
         </div>
-        <IconButton icon="chevronRight" label="Próximo mês" onClick={() => update({ mes: addMonths(month, 1) })} />
-      </div>
-      {month !== currentMonth() && (
-        <p className="center">
-          <button className="link-btn" onClick={() => update({ mes: currentMonth() })}>
-            Voltar para {monthLabel(currentMonth(), true).toLowerCase()}
+        <div className="card-switch" role="group" aria-label="Filtrar por cartão">
+          <button aria-pressed={cardId === null} onClick={() => update({ cartao: null })}>
+            Todos
           </button>
-        </p>
-      )}
-
-      <div className="chips" role="group" aria-label="Filtrar por cartão">
-        <button className="chip" aria-pressed={cardId === null} onClick={() => update({ cartao: null })}>
-          Todos os cartões
-        </button>
-        {cards.data.map((c) => (
-          <button key={c.id} className="chip" aria-pressed={cardId === c.id} onClick={() => update({ cartao: c.id })}>
-            {c.nickname}
-          </button>
-        ))}
+          {cards.map((c) => (
+            <button key={c.id} aria-pressed={cardId === c.id} onClick={() => update({ cartao: c.id })}>
+              {c.nickname}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {statement.error ? (
-        <ErrorState error={statement.error} onRetry={statement.reload} />
-      ) : !data ? (
+      {statements.error ? (
+        <ErrorState error={statements.error} onRetry={statements.reload} />
+      ) : !all || !statement ? (
         <PageSpinner />
       ) : (
-        <div className={statement.loading ? 'stack is-reloading' : 'stack'}>
-          <section className="panel total-panel" aria-label="Total da fatura">
-            <div>
-              <span className="eyebrow">Total {cardId ? 'da fatura' : 'das faturas'}</span>
-              <p className="total-value">{formatMoney(data.total)}</p>
-              {data.closingDate && data.dueDate && (
-                <p className="muted small">
-                  Fecha em {formatDate(data.closingDate)} · Vence em {formatDate(data.dueDate)}
-                </p>
-              )}
-            </div>
-            {data.total > 0 && <ShareButton statement={data} />}
-          </section>
-
-          {data.people.length > 0 && (
-            <section className="panel">
-              <h2 className="panel-title">Quem deve quanto</h2>
-              <ul className="people-totals">
-                {data.people.map((p) => {
-                  const color = personColor(p.personId, p.owner);
-                  const share = data.total > 0 ? (p.total / data.total) * 100 : 0;
-                  const active = personFilter === p.personId;
-                  return (
-                    <li key={p.personId}>
-                      <button
-                        className="person-total"
-                        aria-pressed={active}
-                        onClick={() => setPersonFilter(active ? null : p.personId)}
-                        title={active ? 'Mostrar todas as compras' : `Mostrar só as compras de ${p.name}`}
-                      >
-                        <span className="person-total-head">
-                          <PersonDot color={color} />
-                          <span className="person-name">
-                            {p.name}
-                            {p.owner && <span className="muted"> (você)</span>}
-                          </span>
-                          <span className="amount">{formatMoney(p.total)}</span>
-                        </span>
-                        <span className="bar" aria-hidden="true">
-                          <span style={{ width: `${share}%`, background: color }} />
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
-
-          <section className="panel">
-            <div className="panel-title-row">
-              <h2 className="panel-title">
-                Compras {personFilter !== null && <span className="muted">de {data.people.find((p) => p.personId === personFilter)?.name}</span>}
-              </h2>
-              {personFilter !== null && (
-                <button className="link-btn" onClick={() => setPersonFilter(null)}>
-                  Ver todas
-                </button>
-              )}
-            </div>
-            {items.length === 0 ? (
-              <div className="empty-inline">
-                <p className="muted">Nenhuma compra nesta fatura.</p>
-                <Button icon="plus" variant="secondary" onClick={() => navigate('/nova-compra' + (cardId ? `?cartao=${cardId}` : ''))}>
-                  Registrar compra
-                </Button>
+        <>
+          <Timeline months={months} statements={all} selected={month} onSelect={(m) => update({ mes: m })} />
+          <div className={statements.loading ? 'bento is-reloading' : 'bento'} key={`${month}-${cardId}`}>
+            <HeroTile statement={statement} filtered={cardId !== null} />
+            {statement.people.map((p, i) => (
+              <PersonTile
+                key={p.personId}
+                person={p}
+                index={i}
+                total={statement.total}
+                count={statement.items.filter((it) => it.personId === p.personId).length}
+                active={personFilter === p.personId}
+                onToggle={() => setPersonFilter(personFilter === p.personId ? null : p.personId)}
+              />
+            ))}
+            {statement.people.length === 0 && (
+              <div className="tile tile-empty" style={{ ['--i' as string]: 1 }}>
+                <Icon name="receipt" size={28} />
+                <p>Nenhuma compra cai nesta fatura.</p>
+                <Link to={'/nova-compra' + (cardId ? `?cartao=${cardId}` : '')} className="btn btn-ink btn-sm">
+                  <Icon name="plus" size={16} /> Registrar compra
+                </Link>
               </div>
-            ) : (
-              <ul className="items">
-                {items.map((item) => {
-                  const owner = data.people.find((p) => p.personId === item.personId)?.owner ?? false;
-                  return (
-                    <li key={`${item.purchaseId}-${item.installmentNumber}`}>
-                      <Link to={`/compras/${item.purchaseId}`} className="item">
-                        <span className="item-date">{formatShortDate(item.purchaseDate)}</span>
-                        <span className="item-main">
-                          <span className="item-desc">{item.description}</span>
-                          <span className="item-meta">
-                            <PersonDot color={personColor(item.personId, owner)} />
-                            {item.personName}
-                            {!cardId && <> · {item.card.nickname}</>}
-                            {item.installmentCount > 1 && (
-                              <span className="badge">
-                                {item.installmentNumber}/{item.installmentCount}
-                              </span>
-                            )}
-                          </span>
-                        </span>
-                        <span className="amount">{formatMoney(item.amount)}</span>
-                        <Icon name="chevronRight" size={16} />
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
             )}
-          </section>
-        </div>
+          </div>
+          {statement.items.length > 0 && (
+            <Extrato statement={statement} personFilter={personFilter} showCard={cardId === null} onClear={() => setPersonFilter(null)} />
+          )}
+        </>
       )}
     </div>
   );
 }
 
-/** Copia (ou compartilha, no celular) um resumo em texto para mandar no grupo da família. */
+/** Faixa de meses com uma mini barra do total de cada um. Tocar troca o mês. */
+function Timeline({
+  months,
+  statements,
+  selected,
+  onSelect,
+}: {
+  months: string[];
+  statements: Statement[];
+  selected: string;
+  onSelect: (month: string) => void;
+}) {
+  const max = Math.max(1, ...statements.map((s) => s.total));
+  const ref = useRef<HTMLDivElement>(null);
+  const today = currentMonth();
+
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>('[aria-current="true"]');
+    el?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }, [selected]);
+
+  return (
+    <div className="timeline-wrap">
+      <button className="timeline-arrow" aria-label="Mês anterior" onClick={() => onSelect(addMonths(selected, -1))}>
+        <Icon name="chevronLeft" />
+      </button>
+      <div className="timeline" ref={ref} role="list" aria-label="Faturas por mês">
+        {months.map((m, i) => {
+          const total = statements[i].total;
+          const { month } = parseMonth(m);
+          return (
+            <button
+              key={m}
+              role="listitem"
+              className={`timeline-month ${m === today ? 'is-today' : ''}`}
+              aria-current={m === selected}
+              aria-label={`${monthLabel(m)}: ${formatMoney(total)}`}
+              onClick={() => onSelect(m)}
+            >
+              <span className="timeline-bar">
+                <span style={{ height: `${Math.max(total > 0 ? 8 : 0, (total / max) * 100)}%`, ['--i' as string]: i }} />
+              </span>
+              <span className="timeline-label">{month === 1 ? shortMonthLabel(m) : shortMonthLabel(m).split('/')[0]}</span>
+            </button>
+          );
+        })}
+      </div>
+      <button className="timeline-arrow" aria-label="Próximo mês" onClick={() => onSelect(addMonths(selected, 1))}>
+        <Icon name="chevronRight" />
+      </button>
+    </div>
+  );
+}
+
+function HeroTile({ statement, filtered }: { statement: Statement; filtered: boolean }) {
+  const total = useCountUp(statement.total);
+  return (
+    <section className="tile tile-hero" style={{ ['--i' as string]: 0 }} aria-label="Total da fatura">
+      <div className="hero-text">
+        <span className="kicker on-ink">{filtered ? statement.card?.nickname : 'Todos os cartões'}</span>
+        <p className="hero-total" aria-live="polite">
+          {formatMoney(total)}
+        </p>
+        {statement.dueDate ? (
+          <p className="hero-meta">
+            <Icon name="calendar" size={16} /> Vence {formatDate(statement.dueDate)} · fecha {formatDate(statement.closingDate!)}
+          </p>
+        ) : (
+          <p className="hero-meta">
+            {statement.items.length} {statement.items.length === 1 ? 'lançamento' : 'lançamentos'} em {statement.people.length}{' '}
+            {statement.people.length === 1 ? 'pessoa' : 'pessoas'}
+          </p>
+        )}
+        {statement.total > 0 && <ShareButton statement={statement} />}
+      </div>
+      <Donut people={statement.people} total={statement.total} />
+    </section>
+  );
+}
+
+/** Anel com uma fatia por pessoa (proporcional ao que cada uma deve). */
+function Donut({ people, total }: { people: PersonTotal[]; total: number }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  let offset = 0;
+  return (
+    <svg className="donut" viewBox="0 0 100 100" role="img" aria-label="Divisão da fatura por pessoa">
+      <circle cx="50" cy="50" r={r} className="donut-track" />
+      {total > 0 &&
+        people.map((p) => {
+          const len = (p.total / total) * c;
+          const gap = people.length > 1 ? Math.min(2, len / 3) : 0;
+          const slice = (
+            <circle
+              key={p.personId}
+              cx="50"
+              cy="50"
+              r={r}
+              className="donut-slice"
+              stroke={personColor(p.personId, p.owner)}
+              strokeDasharray={`${Math.max(0, len - gap)} ${c}`}
+              strokeDashoffset={-offset}
+            />
+          );
+          offset += len;
+          return slice;
+        })}
+      <text x="50" y="47" className="donut-count">
+        {people.length}
+      </text>
+      <text x="50" y="61" className="donut-caption">
+        {people.length === 1 ? 'pessoa' : 'pessoas'}
+      </text>
+    </svg>
+  );
+}
+
+function PersonTile({
+  person,
+  index,
+  total,
+  count,
+  active,
+  onToggle,
+}: {
+  person: PersonTotal;
+  index: number;
+  total: number;
+  count: number;
+  active: boolean;
+  onToggle: () => void;
+}) {
+  const amount = useCountUp(person.total);
+  const share = total > 0 ? Math.round((person.total / total) * 100) : 0;
+  return (
+    <button
+      className="tile tile-person"
+      style={{ background: personColor(person.personId, person.owner), ['--i' as string]: index + 1 }}
+      aria-pressed={active}
+      onClick={onToggle}
+      title={active ? 'Mostrar todas as compras' : `Mostrar só as compras de ${person.name}`}
+    >
+      <span className="tile-person-top">
+        <span className="tile-person-name">{person.owner ? 'Você' : person.name}</span>
+        <span className="tile-share">{share}%</span>
+      </span>
+      <strong className="tile-person-amount">{formatMoney(amount)}</strong>
+      <span className="tile-person-meta">
+        {count} {count === 1 ? 'compra' : 'compras'}
+        {active && (
+          <span className="tile-check">
+            <Icon name="check" size={14} /> filtrando
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function Extrato({
+  statement,
+  personFilter,
+  showCard,
+  onClear,
+}: {
+  statement: Statement;
+  personFilter: number | null;
+  showCard: boolean;
+  onClear: () => void;
+}) {
+  const items = statement.items.filter((i) => personFilter === null || i.personId === personFilter);
+  const owners = new Map(statement.people.map((p) => [p.personId, p.owner]));
+  const filteredName = statement.people.find((p) => p.personId === personFilter)?.name;
+
+  return (
+    <section className="extrato" aria-label="Compras da fatura">
+      <div className="section-head">
+        <h2>{filteredName ? `Compras de ${filteredName}` : 'Extrato'}</h2>
+        {personFilter !== null && (
+          <button className="link-btn" onClick={onClear}>
+            Ver todas
+          </button>
+        )}
+      </div>
+      <ul className="extrato-list">
+        {items.map((item, i) => {
+          const owner = owners.get(item.personId) ?? false;
+          return (
+            <li key={`${item.purchaseId}-${item.installmentNumber}`} style={{ ['--i' as string]: i }}>
+              <Link to={`/compras/${item.purchaseId}`} className="extrato-row">
+                <Avatar name={owner ? 'Você' : item.personName} color={personColor(item.personId, owner)} size={40} />
+                <span className="extrato-main">
+                  <span className="extrato-desc">{item.description}</span>
+                  <span className="extrato-meta">
+                    {formatShortDate(item.purchaseDate)}
+                    {showCard && <> · {item.card.nickname}</>}
+                    {item.installmentCount > 1 && (
+                      <span className="pill">
+                        {item.installmentNumber} de {item.installmentCount}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <span className="extrato-amount">{formatMoney(item.amount)}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** Copia (ou abre o compartilhar do celular) um resumo para mandar no grupo da família. */
 function ShareButton({ statement }: { statement: Statement }) {
   const [done, setDone] = useState(false);
   const text = [
-    `Fatura de ${shortMonthLabel(statement.month)}${statement.card ? ` (${statement.card.nickname})` : ''}`,
+    `Acerto de ${shortMonthLabel(statement.month)}${statement.card ? ` (${statement.card.nickname})` : ''}`,
     ...statement.people.map((p) => `• ${p.name}: ${formatMoney(p.total)}`),
     `Total: ${formatMoney(statement.total)}`,
   ].join('\n');
@@ -212,13 +359,13 @@ function ShareButton({ statement }: { statement: Statement }) {
       setDone(true);
       setTimeout(() => setDone(false), 2500);
     } catch {
-      // usuário cancelou o compartilhamento: nada a fazer
+      // compartilhamento cancelado: nada a fazer
     }
   }
 
   return (
-    <Button variant="secondary" onClick={share} aria-live="polite">
-      {done ? 'Resumo copiado!' : 'Copiar resumo'}
+    <Button variant="lime" icon={done ? 'check' : 'share'} onClick={share} className="btn-sm">
+      <span aria-live="polite">{done ? 'Resumo copiado' : 'Enviar acerto'}</span>
     </Button>
   );
 }

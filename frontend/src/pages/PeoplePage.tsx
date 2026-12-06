@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../api/client';
 import { peopleApi } from '../api/endpoints';
 import type { Person } from '../api/types';
-import { Alert, Button, ConfirmDialog, ErrorState, Field, IconButton, Modal, PersonDot, Spinner } from '../components/ui';
+import { Alert, Avatar, Button, ConfirmDialog, ErrorState, Field, IconButton, Modal, Spinner } from '../components/ui';
 import { personColor } from '../lib/colors';
 import { useLoad } from '../lib/useLoad';
 
@@ -31,16 +31,18 @@ export function PeoplePage() {
 
   return (
     <div className="page narrow">
-      <h1 className="page-title">Pessoas</h1>
-      <p className="muted">Quem usa seus cartões. Você aparece na lista para as suas próprias compras.</p>
+      <div>
+        <span className="kicker">Quem usa seus cartões</span>
+        <h1 className="display">Pessoas</h1>
+      </div>
 
-      <form className="panel inline-form" onSubmit={add} noValidate>
+      <form className="add-person" onSubmit={add} noValidate>
         <Field label="Adicionar pessoa" error={error}>
           {(p) => (
             <input {...p} maxLength={100} placeholder="Ex.: Mãe, João" value={name} onChange={(e) => setName(e.target.value)} />
           )}
         </Field>
-        <Button type="submit" icon="plus" busy={busy} disabled={!name.trim()}>
+        <Button type="submit" variant="ink" icon="plus" busy={busy} disabled={!name.trim()}>
           Adicionar
         </Button>
       </form>
@@ -52,16 +54,16 @@ export function PeoplePage() {
           <Spinner />
         </div>
       ) : (
-        <ul className="panel list">
-          {people.data.map((p) => (
-            <li key={p.id} className="list-row">
-              <PersonDot color={personColor(p.id, p.owner)} />
-              <span className="person-name">
+        <ul className="people-grid">
+          {people.data.map((p, i) => (
+            <li key={p.id} className="person-card" style={{ background: personColor(p.id, p.owner), ['--i' as string]: i }}>
+              <Avatar name={p.owner ? 'Você' : p.name} color="rgb(255 255 255 / 0.55)" size={48} />
+              <span className="person-card-name">
                 {p.name}
-                {p.owner && <span className="muted"> (você)</span>}
+                <small>{p.owner ? 'Você, nas suas próprias compras' : 'Pega seu cartão emprestado'}</small>
               </span>
               {!p.owner && (
-                <span className="list-actions">
+                <span className="person-card-actions">
                   <IconButton icon="edit" label={`Renomear ${p.name}`} onClick={() => setRenaming(p)} />
                   <IconButton icon="trash" label={`Remover ${p.name}`} onClick={() => setRemoving(p)} />
                 </span>

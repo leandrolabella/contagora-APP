@@ -4,6 +4,8 @@ import { ApiError, errorMessage } from '../api/client';
 import { cardsApi } from '../api/endpoints';
 import { BRAND_LABEL, CARD_BRANDS, type Card, type CardBrand, type CardInput } from '../api/types';
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorState, Field, IconButton, Modal, Spinner } from '../components/ui';
+import { statementMonthFor } from '../lib/billing';
+import { monthLabel, todayIso } from '../lib/months';
 import { useLoad } from '../lib/useLoad';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -23,8 +25,11 @@ export function CardsPage() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1 className="page-title">Cartões</h1>
-        <Button icon="plus" onClick={() => setEditing('new')}>
+        <div>
+          <span className="kicker">Sua carteira</span>
+          <h1 className="display">Cartões</h1>
+        </div>
+        <Button variant="ink" icon="plus" onClick={() => setEditing('new')}>
           Novo cartão
         </Button>
       </div>
@@ -41,21 +46,9 @@ export function CardsPage() {
           <p>Cadastre os cartões que você empresta para a família.</p>
         </EmptyState>
       ) : (
-        <ul className="card-grid">
-          {cards.data.map((c) => (
-            <li key={c.id} className="credit-card">
-              <div className="credit-card-top">
-                <span className="credit-card-brand">{BRAND_LABEL[c.brand]}</span>
-                <span className="credit-card-actions">
-                  <IconButton icon="edit" label={`Editar ${c.nickname}`} onClick={() => setEditing(c)} />
-                  <IconButton icon="trash" label={`Excluir ${c.nickname}`} onClick={() => setRemoving(c)} />
-                </span>
-              </div>
-              <span className="credit-card-name">{c.nickname}</span>
-              <span className="credit-card-days">
-                Fecha dia {c.closingDay} · Vence dia {c.dueDay}
-              </span>
-            </li>
+        <ul className="wallet">
+          {cards.data.map((c, i) => (
+            <CreditCard key={c.id} card={c} index={i} onEdit={() => setEditing(c)} onRemove={() => setRemoving(c)} />
           ))}
         </ul>
       )}
@@ -157,5 +150,53 @@ function CardForm({ card, onSaved }: { card?: Card; onSaved: () => void }) {
         </Button>
       </div>
     </form>
+  );
+}
+
+/** Dias até o próximo fechamento e quanto do ciclo atual já passou (para a barrinha do cartão). */
+function cycle(closingDay: number, today = new Date()) {
+  const clamp = (y: number, m: number) => new Date(y, m, Math.min(closingDay, new Date(y, m + 1, 0).getDate()));
+  const y = today.getFullYear();
+  const m = today.getMonth();
+  const start = new Date(y, m, today.getDate());
+  let next = clamp(y, m);
+  if (next <= start) next = clamp(y, m + 1);
+  const prev = clamp(next.getFullYear(), next.getMonth() - 1);
+  const day = 86_400_000;
+  const daysLeft = Math.round((next.getTime() - start.getTime()) / day);
+  const length = Math.round((next.getTime() - prev.getTime()) / day);
+  return { daysLeft, progress: Math.min(1, Math.max(0, 1 - daysLeft / length)) };
+}
+
+function CreditCard({ card, index, onEdit, onRemove }: { card: Card; index: number; onEdit: () => void; onRemove: () => void }) {
+  const { daysLeft, progress } = cycle(card.closingDay);
+  const goesTo = statementMonthFor(todayIso(), card.closingDay, card.dueDay);
+  return (
+    <li className="wallet-item" style={{ ['--i' as string]: index }}>
+      <div className={`credit-card credit-card-${index % 4}`}>
+        <div className="credit-card-top">
+          <span className="credit-card-chip" aria-hidden="true" />
+          <span className="credit-card-actions">
+            <IconButton icon="edit" label={`Editar ${card.nickname}`} onClick={onEdit} />
+            <IconButton icon="trash" label={`Excluir ${card.nickname}`} onClick={onRemove} />
+          </span>
+        </div>
+        <span className="credit-card-name">{card.nickname}</span>
+        <span className="credit-card-bottom">
+          <span>Fecha dia {card.closingDay}</span>
+          <span>Vence dia {card.dueDay}</span>
+          <strong>{BRAND_LABEL[card.brand]}</strong>
+        </span>
+      </div>
+      <div className="cycle">
+        <div className="cycle-row">
+          <span>{daysLeft === 0 ? 'Fecha hoje' : daysLeft === 1 ? 'Fecha amanhã' : `Fecha em ${daysLeft} dias`}</span>
+          <span className="muted">Compra hoje cai em {monthLabel(goesTo, true).toLowerCase()}</span>
+        </div>
+        <div className="progress" aria-hidden="true">
+          <span style={{ width: `${progress * 100}%` }} />
+        </div>
+      </div>
+    </li>
   );
 }
