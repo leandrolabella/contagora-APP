@@ -50,7 +50,7 @@ export function TwoFactorSection() {
     run(async () => {
       updateUser(await authApi.enableTwoFactor(code));
       reset('idle');
-      setDone('Pronto! A partir de agora, todo login pede um código enviado para o seu e-mail.');
+      setDone('Verificação em duas etapas ativada. Todo login agora pede um código enviado para o seu e-mail.');
     });
   };
 

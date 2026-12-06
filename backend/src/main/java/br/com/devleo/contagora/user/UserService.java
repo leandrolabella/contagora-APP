@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.devleo.contagora.common.error.ApiException;
+import br.com.devleo.contagora.common.text.Names;
 import br.com.devleo.contagora.person.PersonService;
 
 @Service
@@ -24,7 +25,7 @@ public class UserService {
         if (users.existsByEmail(normalized)) {
             throw ApiException.conflict("EMAIL_IN_USE", "Já existe uma conta com este e-mail.");
         }
-        User user = users.save(new User(name.trim(), normalized, passwordHash));
+        User user = users.save(new User(Names.clean(name), normalized, passwordHash));
         personService.createOwner(user);
         return user;
     }

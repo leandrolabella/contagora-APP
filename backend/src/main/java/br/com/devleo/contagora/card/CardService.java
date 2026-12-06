@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.devleo.contagora.card.CardDtos.CardRequest;
 import br.com.devleo.contagora.common.error.ApiException;
+import br.com.devleo.contagora.common.text.Names;
 import br.com.devleo.contagora.purchase.PurchaseRepository;
 import br.com.devleo.contagora.user.User;
 import br.com.devleo.contagora.user.UserRepository;
@@ -33,7 +34,7 @@ public class CardService {
     @Transactional
     public Card create(Long userId, CardRequest request) {
         User user = requireUser(userId);
-        String nickname = request.nickname().trim();
+        String nickname = Names.clean(request.nickname());
         requireUniqueNickname(userId, nickname, null);
         return cards.save(new Card(user, nickname, request.brand(), request.closingDay(), request.dueDay()));
     }
@@ -45,7 +46,7 @@ public class CardService {
     @Transactional
     public Card update(Long userId, Long cardId, CardRequest request) {
         Card card = get(userId, cardId);
-        String nickname = request.nickname().trim();
+        String nickname = Names.clean(request.nickname());
         requireUniqueNickname(userId, nickname, cardId);
         card.update(nickname, request.brand(), request.closingDay(), request.dueDay());
         return card;

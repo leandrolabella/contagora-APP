@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, Field } from '../components/ui';
+import { PERSON_MAX, personNameProblem } from '../lib/names';
 import { AuthLayout } from './AuthLayout';
 
 export function RegisterPage() {
@@ -12,12 +13,16 @@ export function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<unknown>();
+  const [nameError, setNameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const apiError = error instanceof ApiError ? error : undefined;
   const fieldErrors = apiError?.code === 'VALIDATION_ERROR';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const problem = personNameProblem(name);
+    setNameError(problem);
+    if (problem) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -34,8 +39,8 @@ export function RegisterPage() {
     <AuthLayout title="Criar conta" subtitle="Cadastre seus cartões e as pessoas para quem você empresta.">
       <form className="stack" onSubmit={submit} noValidate>
         {error !== undefined && !fieldErrors && <Alert>{errorMessage(error)}</Alert>}
-        <Field label="Seu nome" error={apiError?.fieldError('name')}>
-          {(p) => <input {...p} autoComplete="name" required value={name} onChange={(e) => setName(e.target.value)} />}
+        <Field label="Seu nome" error={nameError ?? apiError?.fieldError('name')}>
+          {(p) => <input {...p} autoComplete="name" required maxLength={PERSON_MAX} value={name} onChange={(e) => { setName(e.target.value); setNameError(undefined); }} />}
         </Field>
         <Field label="E-mail" error={apiError?.fieldError('email')}>
           {(p) => (

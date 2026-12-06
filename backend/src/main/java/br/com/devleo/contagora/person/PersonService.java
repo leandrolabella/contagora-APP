@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.devleo.contagora.common.error.ApiException;
+import br.com.devleo.contagora.common.text.Names;
 import br.com.devleo.contagora.purchase.PurchaseRepository;
 import br.com.devleo.contagora.user.User;
 import br.com.devleo.contagora.user.UserRepository;
@@ -37,7 +38,7 @@ public class PersonService {
     @Transactional
     public Person create(Long userId, String name) {
         User user = requireUser(userId);
-        String trimmed = name.trim();
+        String trimmed = Names.clean(name);
         requireUniqueName(userId, trimmed, null);
         return people.save(new Person(user, trimmed, false));
     }
@@ -45,7 +46,7 @@ public class PersonService {
     @Transactional
     public Person rename(Long userId, Long personId, String name) {
         Person person = get(userId, personId);
-        String trimmed = name.trim();
+        String trimmed = Names.clean(name);
         requireUniqueName(userId, trimmed, personId);
         person.rename(trimmed);
         return person;

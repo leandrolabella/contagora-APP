@@ -6,6 +6,7 @@ import { BRAND_LABEL, CARD_BRANDS, type Card, type CardBrand, type CardInput } f
 import { Alert, Button, ConfirmDialog, EmptyState, ErrorState, Field, IconButton, Modal, Spinner } from '../components/ui';
 import { statementMonthFor } from '../lib/billing';
 import { monthLabel, todayIso } from '../lib/months';
+import { CARD_MAX, cardNicknameProblem } from '../lib/names';
 import { useLoad } from '../lib/useLoad';
 
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -85,12 +86,16 @@ function CardForm({ card, onSaved }: { card?: Card; onSaved: () => void }) {
     card ?? { nickname: '', brand: 'MASTERCARD', closingDay: 1, dueDay: 10 },
   );
   const [error, setError] = useState<unknown>();
+  const [nicknameError, setNicknameError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const apiError = error instanceof ApiError ? error : undefined;
   const set = <K extends keyof CardInput>(key: K, value: CardInput[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const problem = cardNicknameProblem(form.nickname);
+    setNicknameError(problem);
+    if (problem) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -106,8 +111,8 @@ function CardForm({ card, onSaved }: { card?: Card; onSaved: () => void }) {
   return (
     <form className="stack" onSubmit={submit} noValidate>
       {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
-      <Field label="Apelido" error={apiError?.fieldError('nickname')} hint="Como você chama o cartão. Ex.: Nubank, Itaú da mãe.">
-        {(p) => <input {...p} required autoFocus maxLength={60} value={form.nickname} onChange={(e) => set('nickname', e.target.value)} />}
+      <Field label="Apelido" error={nicknameError ?? apiError?.fieldError('nickname')} hint="Como você chama o cartão. Ex.: Nubank, Itaú da mãe.">
+        {(p) => <input {...p} required autoFocus maxLength={CARD_MAX} value={form.nickname} onChange={(e) => { set('nickname', e.target.value); setNicknameError(undefined); }} />}
       </Field>
       <Field label="Bandeira">
         {(p) => (

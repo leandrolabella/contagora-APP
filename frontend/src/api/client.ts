@@ -110,6 +110,7 @@ export const api = {
 
 /** Mensagem amigável para qualquer erro. */
 export function errorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message;
+  // erro de validação de um campo só: a mensagem do campo diz mais que "Há campos inválidos."
+  if (err instanceof ApiError) return err.problem.errors?.length === 1 ? err.problem.errors[0].message : err.message;
   return 'Erro inesperado. Tente de novo.';
 }

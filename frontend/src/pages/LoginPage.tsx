@@ -44,7 +44,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout title="Entrar" subtitle="Quem comprou o quê no seu cartão, sem confusão na hora da fatura.">
+    <AuthLayout title="Entrar" subtitle="Anote quem comprou o quê no seu cartão e veja quanto cada pessoa deve na fatura.">
       <form className="stack" onSubmit={submit} noValidate>
         {flash && !error && <Alert tone="success">{flash}</Alert>}
         {error && <Alert>{error}</Alert>}

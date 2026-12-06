@@ -2058,3 +2058,24 @@ input[type='file']:focus-visible ~ .attachment label {
 .btn-on-ink:hover {
   background: rgb(255 255 255 / 0.18);
 }
+
+/* ---------- nomes longos ---------- */
+/* Nomes e apelidos têm limite de tamanho, mas uma palavra só de 40 letras ainda não cabe num card estreito. */
+body {
+  overflow-wrap: break-word;
+}
+.person-card-name,
+.credit-card-name,
+.mini-card-name,
+.who-option,
+.kicker,
+.display,
+h1,
+h2,
+h3 {
+  overflow-wrap: anywhere;
+}
+.credit-card-name,
+.mini-card-name {
+  min-width: 0;
+}

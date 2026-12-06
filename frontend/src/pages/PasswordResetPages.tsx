@@ -106,7 +106,7 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <AuthLayout title="Crie uma senha nova" subtitle="Depois de salvar, todos os aparelhos conectados à sua conta serão desconectados.">
+    <AuthLayout title="Crie uma senha nova" subtitle="Ao salvar, sua conta é desconectada de todos os aparelhos.">
       <form className="stack" onSubmit={submit} noValidate>
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
         <Field label="Nova senha" error={apiError?.fieldError('newPassword')} hint="Pelo menos 8 caracteres.">

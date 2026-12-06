@@ -17,7 +17,7 @@ export function AuthLayout({ title, subtitle, children }: { title: string; subti
         <h2>
           Emprestou o cartão?
           <br />
-          <em>A conta fecha sozinha.</em>
+          <em>Cada um paga a sua parte.</em>
         </h2>
         <div className="auth-bento">
           {SAMPLE.map((s, i) => (

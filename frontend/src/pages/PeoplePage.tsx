@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { errorMessage } from '../api/client';
 import { peopleApi } from '../api/endpoints';
 import type { Person } from '../api/types';
-import { Alert, Avatar, Button, ConfirmDialog, ErrorState, Field, IconButton, Modal, Spinner } from '../components/ui';
+import { Avatar, Button, ConfirmDialog, ErrorState, Field, IconButton, Modal, Spinner } from '../components/ui';
 import { personColor } from '../lib/colors';
+import { PERSON_MAX, personNameProblem } from '../lib/names';
 import { useLoad } from '../lib/useLoad';
 
 export function PeoplePage() {
@@ -16,6 +17,8 @@ export function PeoplePage() {
 
   async function add(e: FormEvent) {
     e.preventDefault();
+    const problem = personNameProblem(name);
+    if (problem) return setError(problem);
     setBusy(true);
     setError(undefined);
     try {
@@ -39,7 +42,7 @@ export function PeoplePage() {
       <form className="add-person" onSubmit={add} noValidate>
         <Field label="Adicionar pessoa" error={error}>
           {(p) => (
-            <input {...p} maxLength={100} placeholder="Ex.: Mãe, João" value={name} onChange={(e) => setName(e.target.value)} />
+            <input {...p} maxLength={PERSON_MAX} placeholder="Ex.: Mãe, João" value={name} onChange={(e) => { setName(e.target.value); setError(undefined); }} />
           )}
         </Field>
         <Button type="submit" variant="ink" icon="plus" busy={busy} disabled={!name.trim()}>
@@ -107,6 +110,8 @@ function RenameForm({ person, onSaved }: { person: Person; onSaved: () => void }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    const problem = personNameProblem(name);
+    if (problem) return setError(problem);
     setBusy(true);
     try {
       await peopleApi.rename(person.id, name);
@@ -119,9 +124,8 @@ function RenameForm({ person, onSaved }: { person: Person; onSaved: () => void }
 
   return (
     <form className="stack" onSubmit={submit} noValidate>
-      {error && <Alert>{error}</Alert>}
-      <Field label="Nome">
-        {(p) => <input {...p} required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoFocus />}
+      <Field label="Nome" error={error}>
+        {(p) => <input {...p} required maxLength={PERSON_MAX} value={name} onChange={(e) => setName(e.target.value)} autoFocus />}
       </Field>
       <div className="row-end">
         <Button type="submit" busy={busy} disabled={!name.trim()}>

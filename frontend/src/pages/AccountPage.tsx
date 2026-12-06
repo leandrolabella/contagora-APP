@@ -46,7 +46,7 @@ export function AccountPage() {
 
       <form className="surface stack" onSubmit={changePassword} noValidate>
         <h2 className="section-title">Trocar senha</h2>
-        {saved && <Alert tone="success">Senha alterada. Os outros aparelhos conectados foram desconectados.</Alert>}
+        {saved && <Alert tone="success">Senha alterada. Sua conta foi desconectada dos outros aparelhos.</Alert>}
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
         <Field label="Senha atual">
           {(p) => (

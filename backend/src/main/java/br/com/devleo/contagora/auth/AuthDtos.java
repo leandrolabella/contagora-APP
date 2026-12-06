@@ -1,5 +1,6 @@
 package br.com.devleo.contagora.auth;
 
+import br.com.devleo.contagora.common.text.PersonName;
 import br.com.devleo.contagora.user.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -11,7 +12,7 @@ public final class AuthDtos {
     private AuthDtos() {}
 
     public record RegisterRequest(
-            @NotBlank @Size(max = 100) String name,
+            @PersonName String name,
             @NotBlank @Email @Size(max = 254) String email,
             @ValidPassword String password) {}
 
