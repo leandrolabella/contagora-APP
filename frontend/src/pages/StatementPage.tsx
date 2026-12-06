@@ -27,7 +27,7 @@ export function StatementPage() {
     return (
       <div className="page">
         <EmptyState icon="card" title="Comece pelo seu cartão">
-          <p>Informe o dia em que a fatura fecha e o dia em que ela vence. Assim o Contagora sabe em qual fatura cai cada parcela.</p>
+          <p>Informe o dia em que a fatura fecha e o dia em que ela vence. Assim o Parte Certa sabe em qual fatura cai cada parcela.</p>
           <Link to="/cartoes?novo=1" className="btn btn-ink">
             Cadastrar cartão
           </Link>

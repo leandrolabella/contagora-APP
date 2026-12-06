@@ -18,7 +18,7 @@ export function Logo() {
         <span />
         <span />
       </span>
-      contagora
+      partecerta
     </span>
   );
 }
@@ -36,7 +36,7 @@ export function AppShell() {
       </a>
 
       <aside className="sidebar" aria-label="Navegação">
-        <Link to="/" className="sidebar-logo" aria-label="Contagora, início">
+        <Link to="/" className="sidebar-logo" aria-label="Parte Certa, início">
           <Logo />
         </Link>
         <Link to="/nova-compra" className="btn btn-lime btn-block sidebar-cta">
@@ -61,7 +61,7 @@ export function AppShell() {
       </aside>
 
       <header className="mobile-header">
-        <Link to="/" aria-label="Contagora, início">
+        <Link to="/" aria-label="Parte Certa, início">
           <Logo />
         </Link>
         <Link to="/conta" aria-label={`Minha conta (${me.name})`}>

@@ -1,4 +1,4 @@
-// Mesmas regras de br.com.devleo.contagora.common.text.Names, para avisar antes de enviar.
+// Mesmas regras de br.com.devleo.partecerta.common.text.Names, para avisar antes de enviar.
 // A API valida de novo; aqui é só para a pessoa não esperar a ida e volta.
 
 export const PERSON_MAX = 40;

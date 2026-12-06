@@ -1,7 +1,7 @@
 # Profile de desenvolvimento local: aponta para o Postgres do docker-compose (porta 5434).
 # Ative com SPRING_PROFILES_ACTIVE=dev (ou no Run Configuration da IDE).
 server:
-  port: 8081                       # porta própria do Contagora (o Vite em 5174 repassa /api para cá)
+  port: 8081                       # porta própria do Parte Certa (o Vite em 5174 repassa /api para cá)
   servlet:
     session:
       cookie:
@@ -9,9 +9,9 @@ server:
 
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5434/contagora
-    username: contagora
-    password: contagora
+    url: jdbc:postgresql://localhost:5434/partecerta
+    username: partecerta
+    password: partecerta
   jpa:
     show-sql: true
   mail:
@@ -22,10 +22,10 @@ spring:
       mail.smtp.starttls.enable: false
       mail.smtp.starttls.required: false
 
-contagora:
+partecerta:
   app-url: http://localhost:5174
-  mail-from: Contagora <nao-responda@contagora.local>
+  mail-from: Parte Certa <nao-responda@partecerta.local>
 
 logging:
   level:
-    br.com.devleo.contagora: debug
+    br.com.devleo.partecerta: debug

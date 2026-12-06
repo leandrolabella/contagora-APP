@@ -2,7 +2,7 @@
 # Para rodar localmente, ative o profile "dev" (application-dev.yml), que aponta para o docker-compose.
 spring:
   application:
-    name: contagora
+    name: partecerta
 
   datasource:
     url: ${DB_URL}
@@ -74,7 +74,7 @@ management:
     mail:
       enabled: false              # SMTP fora do ar não pode derrubar o app inteiro; o e-mail falha sozinho e é logado
 
-contagora:
+partecerta:
   app-url: ${APP_URL}              # endereço do frontend, usado nos links dos e-mails
   mail-from: ${MAIL_FROM}
   rate-limit:

@@ -1,35 +1,35 @@
-# Ambiente local do Contagora (infra própria, independente de qualquer outro projeto).
+# Ambiente local do Parte Certa (infra própria, independente de qualquer outro projeto).
 #   Subir tudo:      docker compose up -d       (banco + Mailpit)
 #   Ver e-mails:     http://localhost:8026      (Mailpit: caixa de entrada falsa, nada sai para a internet)
 #   Derrubar:        docker compose down        (os dados ficam no volume)
 #   Zerar o banco:   docker compose down -v
-name: contagora
+name: partecerta
 
 services:
   db:
     image: postgres:17-alpine
-    container_name: contagora-db
+    container_name: partecerta-db
     environment:
-      POSTGRES_DB: contagora
-      POSTGRES_USER: contagora
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-contagora}
+      POSTGRES_DB: partecerta
+      POSTGRES_USER: partecerta
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-partecerta}
       TZ: UTC
     ports:
       - "5434:5432"     # 5434 no host: não colide com Postgres local (5432) nem com outros projetos
     volumes:
-      - contagora-pgdata:/var/lib/postgresql/data
+      - partecerta-pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U contagora -d contagora"]
+      test: ["CMD-SHELL", "pg_isready -U partecerta -d partecerta"]
       interval: 5s
       timeout: 3s
       retries: 10
 
   mail:
     image: axllent/mailpit:v1.34.0
-    container_name: contagora-mail
+    container_name: partecerta-mail
     ports:
       - "1026:1025"     # SMTP (portas próprias: não colidem com o Mailpit de outros projetos)
       - "8026:8025"     # interface web
 
 volumes:
-  contagora-pgdata:
+  partecerta-pgdata:

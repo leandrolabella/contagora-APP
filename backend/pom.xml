@@ -9,10 +9,10 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>br.com.devleo</groupId>
-	<artifactId>contagora</artifactId>
+	<artifactId>partecerta</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>contagora</name>
-	<description>Projeto contagora</description>
+	<name>partecerta</name>
+	<description>Projeto partecerta</description>
 	<properties>
 		<java.version>21</java.version>
 	</properties>

@@ -1,6 +1,6 @@
-# Contagora: frontend
+# Parte Certa: frontend
 
-React 19 + TypeScript + Vite. Conversa com a API do Contagora (Spring Boot) em `/api/v1`.
+React 19 + TypeScript + Vite. Conversa com a API do Parte Certa (Spring Boot) em `/api/v1`.
 
 ## Rodar em desenvolvimento
 

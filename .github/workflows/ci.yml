@@ -90,15 +90,15 @@ jobs:
 
       # Em PR só monta (confere que a imagem compila); em push na main também publica.
       # Tags: "latest" (o que o servidor usa) e o hash do commit (para voltar a uma versão anterior).
-      # O nome da imagem é fixo em minúsculas: o do repositório (contagora-APP) não vale como nome de imagem.
+      # O nome da imagem é fixo em minúsculas: o do repositório (partecerta-APP) não vale como nome de imagem.
       - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64
           push: ${{ github.event_name == 'push' }}
           tags: |
-            ghcr.io/${{ github.repository_owner }}/contagora:latest
-            ghcr.io/${{ github.repository_owner }}/contagora:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/partecerta:latest
+            ghcr.io/${{ github.repository_owner }}/partecerta:${{ github.sha }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
           cache-from: type=gha

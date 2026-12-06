@@ -12,7 +12,7 @@ import { formatMoney } from '../lib/money';
 import { addMonths, monthLabel, shortMonthLabel, todayIso } from '../lib/months';
 import { useLoad } from '../lib/useLoad';
 
-const LAST_CARD_KEY = 'contagora:lastCardId';
+const LAST_CARD_KEY = 'partecerta:lastCardId';
 const MAX_INSTALLMENTS = 24;
 const PREVIEW_BARS = 12;
 
@@ -32,7 +32,7 @@ export function NewPurchasePage() {
     return (
       <div className="page">
         <EmptyState icon="card" title="Cadastre um cartão primeiro">
-          <p>Para registrar uma compra, o Contagora precisa saber em qual cartão ela foi feita.</p>
+          <p>Para registrar uma compra, o Parte Certa precisa saber em qual cartão ela foi feita.</p>
           <Link to="/cartoes?novo=1" className="btn btn-ink">
             Cadastrar cartão
           </Link>
