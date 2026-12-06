@@ -9,10 +9,13 @@ import { formatMoney } from '../lib/money';
 import { useCountUp } from '../lib/motion';
 import { addMonths, currentMonth, formatDate, formatShortDate, isValidMonth, monthLabel, parseMonth, shortMonthLabel } from '../lib/months';
 import { useLoad } from '../lib/useLoad';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 /** Quantos meses a linha do tempo mostra antes e depois do mês "âncora". */
 const BEFORE = 5;
 const AFTER = 6;
+/** No computador, as pessoas aparecem em páginas de 4 ao lado do total (o 2×2 à direita do bento). */
+const PEOPLE_PER_PAGE = 4;
 
 export function StatementPage() {
   const cards = useLoad(() => cardsApi.list(), []);
@@ -97,26 +100,12 @@ function Acerto({ cards }: { cards: Card[] }) {
           <Timeline months={months} statements={all} selected={month} onSelect={(m) => update({ mes: m })} />
           <div className={statements.loading ? 'bento is-reloading' : 'bento'} key={`${month}-${cardId}`}>
             <HeroTile statement={statement} filtered={cardId !== null} />
-            {statement.people.map((p, i) => (
-              <PersonTile
-                key={p.personId}
-                person={p}
-                index={i}
-                total={statement.total}
-                count={statement.items.filter((it) => it.personId === p.personId).length}
-                active={personFilter === p.personId}
-                onToggle={() => setPersonFilter(personFilter === p.personId ? null : p.personId)}
-              />
-            ))}
-            {statement.people.length === 0 && (
-              <div className="tile tile-empty" style={{ ['--i' as string]: 1 }}>
-                <Icon name="receipt" size={28} />
-                <p>Nenhuma compra cai nesta fatura.</p>
-                <Link to={'/nova-compra' + (cardId ? `?cartao=${cardId}` : '')} className="btn btn-ink btn-sm">
-                  <Icon name="plus" size={16} /> Registrar compra
-                </Link>
-              </div>
-            )}
+            <PeoplePanel
+              statement={statement}
+              cardId={cardId}
+              personFilter={personFilter}
+              onToggle={(id) => setPersonFilter(personFilter === id ? null : id)}
+            />
           </div>
           {statement.items.length > 0 && (
             <Extrato statement={statement} personFilter={personFilter} showCard={cardId === null} onClear={() => setPersonFilter(null)} />
@@ -251,6 +240,94 @@ function Donut({ people, total }: { people: PersonTotal[]; total: number }) {
         {people.length === 1 ? 'pessoa' : 'pessoas'}
       </text>
     </svg>
+  );
+}
+
+/** Pessoas do acerto. No computador, de 4 em 4 com troca de página; no celular, todas em lista. */
+function PeoplePanel({
+  statement,
+  cardId,
+  personFilter,
+  onToggle,
+}: {
+  statement: Statement;
+  cardId: number | null;
+  personFilter: number | null;
+  onToggle: (personId: number) => void;
+}) {
+  const paged = useMediaQuery('(min-width: 720px)');
+  const people = statement.people;
+  const pages = paged ? Math.max(1, Math.ceil(people.length / PEOPLE_PER_PAGE)) : 1;
+  const [page, setPage] = useState(0);
+  const current = Math.min(page, pages - 1);
+  const visible = paged ? people.slice(current * PEOPLE_PER_PAGE, (current + 1) * PEOPLE_PER_PAGE) : people;
+
+  if (people.length === 0) {
+    return (
+      <div className="people-panel">
+        <div className="tile tile-empty" style={{ ['--i' as string]: 1 }}>
+          <Icon name="receipt" size={28} />
+          <p>Nenhuma compra cai nesta fatura.</p>
+          <Link to={'/nova-compra' + (cardId ? `?cartao=${cardId}` : '')} className="btn btn-ink btn-sm">
+            <Icon name="plus" size={16} /> Registrar compra
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section className={pages > 1 ? 'people-panel has-pages' : 'people-panel'} aria-label="Quanto cada pessoa deve">
+      <div className="people-page" key={current}>
+        {visible.map((p, i) => (
+          <PersonTile
+            key={p.personId}
+            person={p}
+            index={i}
+            total={statement.total}
+            count={statement.items.filter((it) => it.personId === p.personId).length}
+            active={personFilter === p.personId}
+            onToggle={() => onToggle(p.personId)}
+          />
+        ))}
+      </div>
+      {pages > 1 && (
+        <nav className="people-pager" aria-label="Páginas de pessoas">
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Pessoas anteriores"
+            disabled={current === 0}
+            onClick={() => setPage(current - 1)}
+          >
+            <Icon name="chevronLeft" size={18} />
+          </button>
+          <span className="people-pager-dots">
+            {Array.from({ length: pages }, (_, n) => (
+              <button
+                key={n}
+                type="button"
+                aria-label={`Página ${n + 1} de ${pages}`}
+                aria-current={n === current ? 'page' : undefined}
+                onClick={() => setPage(n)}
+              />
+            ))}
+          </span>
+          <span className="people-pager-label" aria-live="polite">
+            {current * PEOPLE_PER_PAGE + 1}–{current * PEOPLE_PER_PAGE + visible.length} de {people.length} pessoas
+          </span>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Próximas pessoas"
+            disabled={current === pages - 1}
+            onClick={() => setPage(current + 1)}
+          >
+            <Icon name="chevronRight" size={18} />
+          </button>
+        </nav>
+      )}
+    </section>
   );
 }
 
