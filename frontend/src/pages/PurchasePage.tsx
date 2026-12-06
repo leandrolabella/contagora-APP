@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
+import { cardsApi, purchasesApi } from '../api/endpoints';
 import { Icon } from '../components/Icon';
 import type { ReceiptInfo } from '../api/types';
 import { formatBytes } from '../components/ReceiptPicker';
-import { Alert, Avatar, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
+import { Alert, Avatar, AvatarStack, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
+import { joinNames } from '../lib/billing';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
 import { currentMonth, formatDate, monthLabel } from '../lib/months';
@@ -16,7 +17,7 @@ export function PurchasePage() {
   const navigate = useNavigate();
   const { flash, flashTone } = (useLocation().state as { flash?: string; flashTone?: 'error' } | null) ?? {};
   const [confirming, setConfirming] = useState(false);
-  const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list(), peopleApi.list()]), [id]);
+  const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list()]), [id]);
 
   if (data.error) return <ErrorState error={data.error} onRetry={data.reload} />;
   if (!data.data)
@@ -26,10 +27,9 @@ export function PurchasePage() {
       </div>
     );
 
-  const [purchase, cards, people] = data.data;
+  const [purchase, cards] = data.data;
   const card = cards.find((c) => c.id === purchase.cardId);
-  const person = people.find((p) => p.id === purchase.person.id);
-  const owner = person?.owner ?? false;
+  const shared = purchase.people.length > 1;
   const first = purchase.installments[0].statementMonth;
   const today = currentMonth();
   const charged = purchase.installments.filter((i) => i.statementMonth < today).length;
@@ -44,18 +44,33 @@ export function PurchasePage() {
 
       <article className="ticket">
         <header className="ticket-head">
-          <Avatar name={owner ? 'Você' : purchase.person.name} color={personColor(purchase.person.id, owner)} size={56} />
+          <AvatarStack people={purchase.people} size={56} />
           <div>
             <span className="kicker">{card?.nickname}</span>
             <h1>{purchase.description}</h1>
             <p className="muted">
-              {owner ? 'Você' : purchase.person.name} · {formatDate(purchase.purchaseDate)}
+              {joinNames(purchase.people)} · {formatDate(purchase.purchaseDate)}
             </p>
           </div>
         </header>
 
         <p className="ticket-total">{formatMoney(purchase.totalAmount)}</p>
-        <p className="ticket-sub">{purchase.installmentCount === 1 ? 'À vista' : `${purchase.installmentCount}x`}</p>
+        <p className="ticket-sub">
+          {purchase.installmentCount === 1 ? 'À vista' : `${purchase.installmentCount}x`}
+          {shared && ` · dividida entre ${purchase.people.length} pessoas`}
+        </p>
+
+        {shared && (
+          <ul className="share-list" aria-label="Parte de cada pessoa">
+            {purchase.people.map((p) => (
+              <li key={p.id}>
+                <Avatar name={p.owner ? 'Você' : p.name} color={personColor(p.id, p.owner)} size={32} />
+                <span>{p.owner ? 'Você' : p.name}</span>
+                <strong>{formatMoney(p.amount)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
 
         {purchase.installmentCount > 1 && (
           <div className="progress" aria-label={`${charged} de ${purchase.installmentCount} parcelas já em faturas passadas`}>

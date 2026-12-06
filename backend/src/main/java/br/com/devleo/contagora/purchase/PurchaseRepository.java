@@ -10,11 +10,11 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
 
     boolean existsByCardId(Long cardId);
 
+    @Query("select count(p) > 0 from Purchase p join p.people person where person.id = :personId")
     boolean existsByPersonId(Long personId);
 
     @Query("""
             select distinct p from Purchase p
-            join fetch p.person
             left join fetch p.installments
             where p.card.id = :cardId
             order by p.purchaseDate desc, p.id desc
@@ -23,7 +23,6 @@ public interface PurchaseRepository extends JpaRepository<Purchase, Long> {
 
     @Query("""
             select p from Purchase p
-            join fetch p.person
             join fetch p.card c
             left join fetch p.installments
             where p.id = :id and c.user.id = :userId

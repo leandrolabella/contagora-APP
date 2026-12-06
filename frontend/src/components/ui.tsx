@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { errorMessage } from '../api/client';
-import { initials } from '../lib/colors';
+import { initials, personColor } from '../lib/colors';
 import { formatCents } from '../lib/money';
 import { Icon, type IconName } from './Icon';
 
@@ -213,6 +213,30 @@ export function ConfirmDialog({
 }
 
 /** Bolinha com as iniciais na cor da pessoa. */
+/** Até 3 avatares sobrepostos e um "+N" para o resto: as pessoas de uma compra dividida. */
+export function AvatarStack({
+  people,
+  size = 36,
+}: {
+  people: { id: number; name: string; owner: boolean }[];
+  size?: number;
+}) {
+  if (people.length === 1) {
+    const p = people[0];
+    return <Avatar name={p.owner ? 'Você' : p.name} color={personColor(p.id, p.owner)} size={size} />;
+  }
+  const shown = people.slice(0, people.length > 3 ? 2 : 3);
+  const rest = people.length - shown.length;
+  return (
+    <span className="avatar-stack" style={{ ['--size' as string]: `${size}px` }} aria-hidden="true">
+      {shown.map((p) => (
+        <Avatar key={p.id} name={p.owner ? 'Você' : p.name} color={personColor(p.id, p.owner)} size={size * 0.8} />
+      ))}
+      {rest > 0 && <span className="avatar-bubble avatar-more" style={{ width: size * 0.8, height: size * 0.8, fontSize: size * 0.28 }}>+{rest}</span>}
+    </span>
+  );
+}
+
 export function Avatar({ name, color, size = 36 }: { name: string; color: string; size?: number }) {
   return (
     <span className="avatar-bubble" style={{ background: color, width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">

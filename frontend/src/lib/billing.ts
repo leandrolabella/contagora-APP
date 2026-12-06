@@ -18,6 +18,19 @@ export function statementMonthFor(purchaseDateIso: string, closingDay: number, d
   return dueDay > closingDay ? closingMonth : addMonths(closingMonth, 1);
 }
 
+/** "Você, Bia e Caio": nomes de quem divide uma compra. */
+export function joinNames(people: { name: string; owner: boolean }[]): string {
+  const names = people.map((p) => (p.owner ? 'Você' : p.name));
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} e ${names[names.length - 1]}`;
+}
+
+/** Divisão entre pessoas, igual ao backend: a sobra vai um centavo por pessoa, a partir da 1ª. */
+export function splitShares(totalCents: number, people: number): number[] {
+  const base = Math.floor(totalCents / people);
+  const remainder = totalCents - base * people;
+  return Array.from({ length: people }, (_, i) => (i < remainder ? base + 1 : base));
+}
+
 /** Mesma divisão do backend: centavos que sobram vão para a 1ª parcela. */
 export function splitInstallments(totalCents: number, count: number): number[] {
   const base = Math.floor(totalCents / count);

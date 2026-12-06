@@ -16,11 +16,17 @@ public final class PurchaseDtos {
 
     private PurchaseDtos() {}
 
+    /** Mais pessoas do que isso numa compra só é engano, não divisão. */
+    public static final int MAX_PEOPLE = 20;
+
     /**
-     * @param personId         quem fez a compra; vazio = o próprio dono do cartão
+     * @param personIds        quem fez a compra; com mais de uma pessoa, o valor é dividido em partes iguais.
+     *                         Vazio = o próprio dono do cartão
+     * @param personId         forma antiga, com uma pessoa só; vale quando {@code personIds} vem vazio
      * @param installmentCount número de parcelas; vazio = à vista (1)
      */
     public record CreatePurchaseRequest(
+            @Size(max = MAX_PEOPLE) List<@NotNull Long> personIds,
             Long personId,
             @NotBlank @Size(max = 200) String description,
             @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal totalAmount,
@@ -31,18 +37,21 @@ public final class PurchaseDtos {
      * Edição completa da compra. As parcelas são recalculadas a partir dos novos dados.
      *
      * @param cardId           cartão da compra (pode mudar de cartão)
-     * @param personId         quem fez a compra; vazio = o próprio dono do cartão
+     * @param personIds        quem fez a compra (ver {@link CreatePurchaseRequest})
+     * @param personId         forma antiga, com uma pessoa só
      * @param installmentCount número de parcelas; vazio = à vista (1)
      */
     public record UpdatePurchaseRequest(
             @NotNull Long cardId,
+            @Size(max = MAX_PEOPLE) List<@NotNull Long> personIds,
             Long personId,
             @NotBlank @Size(max = 200) String description,
             @NotNull @DecimalMin("0.01") @Digits(integer = 10, fraction = 2) BigDecimal totalAmount,
             @Min(1) @Max(72) Integer installmentCount,
             @NotNull LocalDate purchaseDate) {}
 
-    public record PersonSummary(Long id, String name) {}
+    /** Uma das pessoas da compra e quanto do total fica com ela. */
+    public record PersonShare(Long id, String name, boolean owner, BigDecimal amount) {}
 
     /** Dados do comprovante anexado (o arquivo em si sai em GET /purchases/{id}/receipt). */
     public record ReceiptInfo(Long purchaseId, String fileName, String contentType, int sizeBytes) {}
@@ -57,7 +66,7 @@ public final class PurchaseDtos {
     public record PurchaseResponse(
             Long id,
             Long cardId,
-            PersonSummary person,
+            List<PersonShare> people,
             String description,
             BigDecimal totalAmount,
             int installmentCount,
@@ -70,13 +79,22 @@ public final class PurchaseDtos {
             return new PurchaseResponse(
                     p.getId(),
                     p.getCard().getId(),
-                    new PersonSummary(p.getPerson().getId(), p.getPerson().getName()),
+                    people(p),
                     p.getDescription(),
                     p.getTotalAmount(),
                     p.getInstallmentCount(),
                     p.getPurchaseDate(),
                     p.getInstallments().stream().map(InstallmentResponse::from).toList(),
                     receipt);
+        }
+
+        private static List<PersonShare> people(Purchase p) {
+            var people = p.getSharedBy();
+            var shares = p.totalShares();
+            return java.util.stream.IntStream.range(0, people.size())
+                    .mapToObj(k -> new PersonShare(people.get(k).getId(), people.get(k).getName(),
+                            people.get(k).isOwner(), shares.get(k)))
+                    .toList();
         }
     }
 }

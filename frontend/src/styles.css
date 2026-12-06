@@ -2157,3 +2157,73 @@ h3 {
 .mini-card-name {
   min-width: 0;
 }
+
+/* ---------- compra dividida ---------- */
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.avatar-stack .avatar-bubble {
+  box-shadow: 0 0 0 2px var(--paper);
+}
+.avatar-stack .avatar-bubble + .avatar-bubble {
+  margin-left: calc(var(--size) * -0.3);
+}
+.avatar-more {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.who-hint {
+  margin-top: -2px;
+}
+.receipt-split {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px dashed var(--line);
+  font-size: 0.92rem;
+}
+.receipt-split li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.receipt-split strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.receipt-split-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.share-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.share-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+.share-list strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.extrato-amount small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: right;
+}

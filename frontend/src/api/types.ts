@@ -30,7 +30,8 @@ export type Installment = { number: number; amount: number; statementMonth: stri
 export type Purchase = {
   id: number;
   cardId: number;
-  person: { id: number; name: string };
+  /** Quem fez a compra (dono do cartão primeiro) e quanto do total fica com cada um. */
+  people: PersonShare[];
   description: string;
   totalAmount: number;
   installmentCount: number;
@@ -40,7 +41,8 @@ export type Purchase = {
 };
 
 export type PurchaseInput = {
-  personId: number | null;
+  /** Vazio = o próprio dono do cartão. Com mais de uma pessoa, o valor é dividido em partes iguais. */
+  personIds: number[];
   description: string;
   totalAmount: number;
   installmentCount: number;
@@ -52,15 +54,17 @@ export type CardSummary = { id: number; nickname: string };
 export type StatementItem = {
   purchaseId: number;
   card: CardSummary;
-  personId: number;
-  personName: string;
   description: string;
   purchaseDate: string;
   installmentNumber: number;
   installmentCount: number;
   amount: number;
   hasReceipt: boolean;
+  /** Parte de cada pessoa nesta parcela (uma só, ou várias se a compra foi dividida). */
+  shares: ItemShare[];
 };
+export type ItemShare = { personId: number; name: string; owner: boolean; amount: number };
+export type PersonShare = { id: number; name: string; owner: boolean; amount: number };
 
 export type PersonTotal = { personId: number; name: string; owner: boolean; total: number };
 

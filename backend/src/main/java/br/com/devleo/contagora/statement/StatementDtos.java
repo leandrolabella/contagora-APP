@@ -26,15 +26,26 @@ public final class StatementDtos {
     /** Quanto cada pessoa deve nesta fatura. */
     public record PersonTotal(Long personId, String name, boolean owner, BigDecimal total) {}
 
+    /**
+     * Uma parcela que cai na fatura. {@code amount} é o valor da parcela; {@code shares} diz quanto dela fica com
+     * cada pessoa (uma só, ou várias quando a compra foi dividida).
+     */
     public record StatementItem(
             Long purchaseId,
             CardSummary card,
-            Long personId,
-            String personName,
             String description,
             LocalDate purchaseDate,
             int installmentNumber,
             int installmentCount,
             BigDecimal amount,
-            boolean hasReceipt) {}
+            boolean hasReceipt,
+            List<ItemShare> shares) {
+
+        /** Parte desta pessoa na parcela, ou null se ela não participa da compra. */
+        public ItemShare shareOf(Long personId) {
+            return shares.stream().filter(s -> s.personId().equals(personId)).findFirst().orElse(null);
+        }
+    }
+
+    public record ItemShare(Long personId, String name, boolean owner, BigDecimal amount) {}
 }

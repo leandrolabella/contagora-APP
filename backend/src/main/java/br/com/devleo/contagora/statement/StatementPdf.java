@@ -101,10 +101,10 @@ public class StatementPdf {
             doc.add(peopleTable(statement));
             for (PersonTotal person : statement.people()) {
                 List<StatementItem> items = statement.items().stream()
-                        .filter(i -> i.personId().equals(person.personId()))
+                        .filter(i -> i.shareOf(person.personId()) != null)
                         .toList();
                 doc.add(section(displayName(person) + "  ·  " + money(person.total())));
-                doc.add(itemsTable(items, allCards));
+                doc.add(itemsTable(items, person.personId(), allCards));
             }
         }
         doc.close();
@@ -149,7 +149,7 @@ public class StatementPdf {
         header(table, new int[] {LEFT, RIGHT, RIGHT, RIGHT}, "PESSOA", "LANÇAMENTOS", "%", "VALOR");
         int row = 0;
         for (PersonTotal p : s.people()) {
-            long count = s.items().stream().filter(i -> i.personId().equals(p.personId())).count();
+            long count = s.items().stream().filter(i -> i.shareOf(p.personId()) != null).count();
             boolean zebra = row++ % 2 == 1;
             cell(table, displayName(p), CELL_BOLD, Element.ALIGN_LEFT, zebra);
             cell(table, String.valueOf(count), CELL, Element.ALIGN_RIGHT, zebra);
@@ -159,7 +159,8 @@ public class StatementPdf {
         return table;
     }
 
-    private static PdfPTable itemsTable(List<StatementItem> items, boolean allCards) {
+    /** Compras de uma pessoa. Nas compras divididas, o valor é a parte dela, e a descrição diz com quantos dividiu. */
+    private static PdfPTable itemsTable(List<StatementItem> items, Long personId, boolean allCards) {
         PdfPTable table = allCards ? table(new float[] {1.1f, 4.6f, 2, 1.3f, 2}) : table(new float[] {1.1f, 6, 1.3f, 2});
         if (allCards) {
             header(table, new int[] {LEFT, LEFT, LEFT, RIGHT, RIGHT}, "DATA", "DESCRIÇÃO", "CARTÃO", "PARCELA", "VALOR");
@@ -170,13 +171,16 @@ public class StatementPdf {
         for (StatementItem i : items) {
             boolean zebra = row++ % 2 == 1;
             cell(table, date(i.purchaseDate()), CELL, Element.ALIGN_LEFT, zebra);
-            cell(table, i.description(), CELL, Element.ALIGN_LEFT, zebra);
+            int sharedWith = i.shares().size();
+            cell(table, sharedWith == 1 ? i.description()
+                    : i.description() + "\ndividida entre " + sharedWith + " pessoas (parcela de " + money(i.amount()) + ")",
+                    CELL, Element.ALIGN_LEFT, zebra);
             if (allCards) {
                 cell(table, i.card().nickname(), CELL, Element.ALIGN_LEFT, zebra);
             }
             cell(table, i.installmentCount() == 1 ? "à vista" : i.installmentNumber() + "/" + i.installmentCount(),
                     CELL, Element.ALIGN_RIGHT, zebra);
-            cell(table, money(i.amount()), CELL_BOLD, Element.ALIGN_RIGHT, zebra);
+            cell(table, money(i.shareOf(personId).amount()), CELL_BOLD, Element.ALIGN_RIGHT, zebra);
         }
         return table;
     }

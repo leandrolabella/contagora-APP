@@ -3,7 +3,8 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { cardsApi, statementsApi } from '../api/endpoints';
 import type { Card, PersonTotal, Statement } from '../api/types';
 import { Icon } from '../components/Icon';
-import { Alert, Avatar, Button, EmptyState, ErrorState, Spinner } from '../components/ui';
+import { Alert, AvatarStack, Button, EmptyState, ErrorState, Spinner } from '../components/ui';
+import { joinNames } from '../lib/billing';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
 import { useCountUp } from '../lib/motion';
@@ -285,7 +286,7 @@ function PeoplePanel({
             person={p}
             index={i}
             total={statement.total}
-            count={statement.items.filter((it) => it.personId === p.personId).length}
+            count={statement.items.filter((it) => it.shares.some((s) => s.personId === p.personId)).length}
             active={personFilter === p.personId}
             onToggle={() => onToggle(p.personId)}
           />
@@ -384,8 +385,7 @@ function Extrato({
   showCard: boolean;
   onClear: () => void;
 }) {
-  const items = statement.items.filter((i) => personFilter === null || i.personId === personFilter);
-  const owners = new Map(statement.people.map((p) => [p.personId, p.owner]));
+  const items = statement.items.filter((i) => personFilter === null || i.shares.some((s) => s.personId === personFilter));
   const filteredName = statement.people.find((p) => p.personId === personFilter)?.name;
 
   return (
@@ -400,16 +400,19 @@ function Extrato({
       </div>
       <ul className="extrato-list">
         {items.map((item, i) => {
-          const owner = owners.get(item.personId) ?? false;
+          const shared = item.shares.length > 1;
+          // filtrando por uma pessoa, o valor da linha é a parte dela
+          const mine = personFilter === null ? undefined : item.shares.find((s) => s.personId === personFilter);
           return (
             <li key={`${item.purchaseId}-${item.installmentNumber}`} style={{ ['--i' as string]: i }}>
               <Link to={`/compras/${item.purchaseId}`} className="extrato-row">
-                <Avatar name={owner ? 'Você' : item.personName} color={personColor(item.personId, owner)} size={40} />
+                <AvatarStack people={item.shares.map((s) => ({ id: s.personId, name: s.name, owner: s.owner }))} size={40} />
                 <span className="extrato-main">
                   <span className="extrato-desc">{item.description}</span>
                   <span className="extrato-meta">
                     {formatShortDate(item.purchaseDate)}
                     {showCard && <> · {item.card.nickname}</>}
+                    {shared && <> · dividida: {joinNames(item.shares)}</>}
                     {item.hasReceipt && (
                       <span className="has-receipt" title="Tem comprovante">
                         <Icon name="clip" size={14} />
@@ -423,7 +426,10 @@ function Extrato({
                     )}
                   </span>
                 </span>
-                <span className="extrato-amount">{formatMoney(item.amount)}</span>
+                <span className="extrato-amount">
+                  {formatMoney(mine && shared ? mine.amount : item.amount)}
+                  {mine && shared && <small>de {formatMoney(item.amount)}</small>}
+                </span>
               </Link>
             </li>
           );

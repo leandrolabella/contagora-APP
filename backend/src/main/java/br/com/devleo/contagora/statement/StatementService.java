@@ -3,6 +3,7 @@ package br.com.devleo.contagora.statement;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,7 +22,9 @@ import br.com.devleo.contagora.purchase.Installment;
 import br.com.devleo.contagora.purchase.InstallmentRepository;
 import br.com.devleo.contagora.purchase.Purchase;
 import br.com.devleo.contagora.purchase.ReceiptService;
+import br.com.devleo.contagora.purchase.Shares;
 import br.com.devleo.contagora.statement.StatementDtos.CardSummary;
+import br.com.devleo.contagora.statement.StatementDtos.ItemShare;
 import br.com.devleo.contagora.statement.StatementDtos.PersonTotal;
 import br.com.devleo.contagora.statement.StatementDtos.StatementItem;
 import br.com.devleo.contagora.statement.StatementDtos.StatementResponse;
@@ -65,36 +68,46 @@ public class StatementService {
 
     private StatementResponse build(YearMonth month, CardSummary card, LocalDate closingDate,
             LocalDate dueDate, List<Installment> items) {
+        Set<Long> withReceipt = receiptService.infoOf(
+                items.stream().map(i -> i.getPurchase().getId()).distinct().toList()).keySet();
+        List<StatementItem> statementItems = items.stream()
+                .map(i -> toItem(i, withReceipt.contains(i.getPurchase().getId())))
+                .toList();
+
         Map<Long, PersonTotal> byPerson = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;
-        for (Installment i : items) {
-            Person p = i.getPurchase().getPerson();
-            byPerson.merge(p.getId(), new PersonTotal(p.getId(), p.getName(), p.isOwner(), i.getAmount()),
-                    (a, b) -> new PersonTotal(a.personId(), a.name(), a.owner(), a.total().add(b.total())));
-            total = total.add(i.getAmount());
+        for (StatementItem item : statementItems) {
+            for (ItemShare share : item.shares()) {
+                byPerson.merge(share.personId(), new PersonTotal(share.personId(), share.name(), share.owner(), share.amount()),
+                        (a, b) -> new PersonTotal(a.personId(), a.name(), a.owner(), a.total().add(b.total())));
+            }
+            total = total.add(item.amount());
         }
         List<PersonTotal> people = byPerson.values().stream()
                 .sorted(Comparator.comparing(PersonTotal::owner).reversed()
                         .thenComparing(pt -> pt.name().toLowerCase()))
                 .toList();
-        Set<Long> withReceipt = receiptService.infoOf(
-                items.stream().map(i -> i.getPurchase().getId()).distinct().toList()).keySet();
-        return new StatementResponse(month.toString(), card, closingDate, dueDate, total, people,
-                items.stream().map(i -> toItem(i, withReceipt.contains(i.getPurchase().getId()))).toList());
+        return new StatementResponse(month.toString(), card, closingDate, dueDate, total, people, statementItems);
     }
 
     private static StatementItem toItem(Installment i, boolean hasReceipt) {
         Purchase p = i.getPurchase();
+        List<Person> people = p.getSharedBy();
+        List<BigDecimal> split = Shares.ofInstallment(p, i, people.size());
+        List<ItemShare> shares = new ArrayList<>(people.size());
+        for (int k = 0; k < people.size(); k++) {
+            Person person = people.get(k);
+            shares.add(new ItemShare(person.getId(), person.getName(), person.isOwner(), split.get(k)));
+        }
         return new StatementItem(
                 p.getId(),
                 new CardSummary(p.getCard().getId(), p.getCard().getNickname()),
-                p.getPerson().getId(),
-                p.getPerson().getName(),
                 p.getDescription(),
                 p.getPurchaseDate(),
                 i.getNumber(),
                 p.getInstallmentCount(),
                 i.getAmount(),
-                hasReceipt);
+                hasReceipt,
+                shares);
     }
 }

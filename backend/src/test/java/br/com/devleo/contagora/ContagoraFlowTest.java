@@ -46,7 +46,7 @@ class ContagoraFlowTest {
         leandro.post(purchases, """
                 {"description": "Mercado", "totalAmount": 250.50, "purchaseDate": "2026-03-20"}""")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.person.name").value("Leandro"))
+                .andExpect(jsonPath("$.people[0].name").value("Leandro"))
                 .andExpect(jsonPath("$.installmentCount").value(1));
 
         leandro.get("/api/v1/cards/" + cardId + "/statements/2026-04")
@@ -122,7 +122,7 @@ class ContagoraFlowTest {
                  "installmentCount": 2, "purchaseDate": "2026-03-06"}""".formatted(itau))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cardId").value(itau))
-                .andExpect(jsonPath("$.person.name").value("Dani"))
+                .andExpect(jsonPath("$.people[0].name").value("Dani"))
                 .andExpect(jsonPath("$.description").value("TV 50\""))
                 .andExpect(jsonPath("$.installmentCount").value(2))
                 .andExpect(jsonPath("$.installments", hasSize(2)))
@@ -144,7 +144,7 @@ class ContagoraFlowTest {
                 {"cardId": %d, "personId": %d, "description": "TV", "totalAmount": 1000.00,
                  "installmentCount": 4, "purchaseDate": "2026-03-06"}""".formatted(itau, paiId))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.person.name").value("Pai"))
+                .andExpect(jsonPath("$.people[0].name").value("Pai"))
                 .andExpect(jsonPath("$.installments", hasSize(4)))
                 .andExpect(jsonPath("$.installments[3].number").value(4))
                 .andExpect(jsonPath("$.installments[3].statementMonth").value("2026-07"));

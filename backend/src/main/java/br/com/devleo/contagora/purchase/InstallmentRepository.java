@@ -12,7 +12,7 @@ public interface InstallmentRepository extends JpaRepository<Installment, Long> 
     @Query("""
             select i from Installment i
             join fetch i.purchase p
-            join fetch p.person
+            left join fetch p.people
             join fetch p.card c
             where c.id = :cardId and c.user.id = :userId and i.statementMonth = :statementMonth
             order by p.purchaseDate, p.id
@@ -23,7 +23,7 @@ public interface InstallmentRepository extends JpaRepository<Installment, Long> 
     @Query("""
             select i from Installment i
             join fetch i.purchase p
-            join fetch p.person
+            left join fetch p.people
             join fetch p.card c
             where c.user.id = :userId and i.statementMonth = :statementMonth
             order by lower(c.nickname), p.purchaseDate, p.id
