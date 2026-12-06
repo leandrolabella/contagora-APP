@@ -28,6 +28,9 @@ spring:
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+      mail.smtp.starttls.required: ${MAIL_STARTTLS:true}   # nunca manda senha/e-mail sem TLS
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 5000
       mail.smtp.writetimeout: 5000
@@ -44,6 +47,7 @@ spring:
       cleanup-cron: "0 */10 * * * *"
 
 server:
+  port: ${PORT:8080}            # várias hospedagens informam a porta pela variável PORT
   servlet:
     session:
       timeout: 30d
@@ -53,6 +57,22 @@ server:
         secure: true               # só HTTPS; no profile dev fica false
         same-site: lax
   forward-headers-strategy: native
+
+# Só o health check fica exposto (/actuator/health), para a hospedagem saber se o app subiu.
+# Sem detalhes: quem está de fora vê apenas {"status":"UP"}.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true             # /actuator/health/liveness e /readiness
+  health:
+    mail:
+      enabled: false              # SMTP fora do ar não pode derrubar o app inteiro; o e-mail falha sozinho e é logado
 
 contagora:
   app-url: ${APP_URL}              # endereço do frontend, usado nos links dos e-mails

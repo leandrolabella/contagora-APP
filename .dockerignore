@@ -1,0 +1,13 @@
+# Só o que o build precisa vai para o contexto do Docker
+.git
+.github
+.claude
+.idea
+.vscode
+**/node_modules
+**/dist
+**/target
+**/.env
+**/.env.*
+*.md
+backend/docker-compose.yml

@@ -17,6 +17,10 @@ spring:
   mail:
     host: localhost
     port: 1026                     # Mailpit do docker-compose; veja os e-mails em http://localhost:8026
+    properties:
+      mail.smtp.auth: false        # Mailpit não tem login nem TLS
+      mail.smtp.starttls.enable: false
+      mail.smtp.starttls.required: false
 
 contagora:
   app-url: http://localhost:5174

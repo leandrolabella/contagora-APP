@@ -1,0 +1,74 @@
+# Produção do Contagora num servidor com Docker, dividindo a máquina com outros apps.
+#
+#   cp .env.example .env     # e preencha os valores
+#   docker compose -f docker-compose.prod.yml pull    # baixa a imagem publicada pela CI
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# Dois serviços, nenhum publicado na internet:
+#   app -> Spring Boot servindo API + frontend. Entra também na rede "edge", onde o Caddy do servidor
+#          (o do compose do daterboxd, único com as portas 80/443) o encontra pelo nome "contagora-app"
+#          e cuida do HTTPS de contagora.com.br.
+#   db  -> Postgres 17 só do Contagora, com volume próprio, só na rede interna deste projeto.
+#
+# A rede "edge" é criada uma vez no servidor (docker network create edge) e não pertence a este projeto.
+# Variáveis com ":?" são obrigatórias: o compose se recusa a subir se faltarem.
+
+name: contagora-prod   # diferente do compose de dev (backend/), que se chama "contagora"
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: contagora
+      POSTGRES_USER: contagora
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      TZ: UTC
+    volumes:
+      - contagora_pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contagora -d contagora"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    # Publicada pela CI a cada push na main. Para voltar a uma versão anterior:
+    # APP_IMAGE=ghcr.io/leandrolabella/contagora:<hash do commit> no .env.
+    image: ${APP_IMAGE:-ghcr.io/leandrolabella/contagora:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/contagora
+      DB_USERNAME: contagora
+      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+      MAIL_HOST: ${MAIL_HOST:?defina MAIL_HOST no .env}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?defina MAIL_FROM no .env}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      APP_URL: https://${DOMAIN:?defina DOMAIN no .env}
+      # A máquina é dividida com outro app e dois Postgres: teto fixo de memória em vez de 75% da máquina.
+      JAVA_TOOL_OPTIONS: -Xmx${JAVA_MAX_HEAP:-384m} -XX:MaxMetaspaceSize=160m -XX:+ExitOnOutOfMemoryError
+    networks:
+      internal: {}
+      edge:
+        aliases:
+          - contagora-app   # nome que o Caddy do daterboxd usa: reverse_proxy contagora-app:8080
+    expose:
+      - "8080"
+    mem_limit: ${APP_MEM_LIMIT:-768m}
+
+volumes:
+  contagora_pgdata:
+
+networks:
+  internal: {}
+  edge:
+    external: true
