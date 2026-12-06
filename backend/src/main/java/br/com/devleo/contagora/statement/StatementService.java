@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import br.com.devleo.contagora.person.Person;
 import br.com.devleo.contagora.purchase.Installment;
 import br.com.devleo.contagora.purchase.InstallmentRepository;
 import br.com.devleo.contagora.purchase.Purchase;
+import br.com.devleo.contagora.purchase.ReceiptService;
 import br.com.devleo.contagora.statement.StatementDtos.CardSummary;
 import br.com.devleo.contagora.statement.StatementDtos.PersonTotal;
 import br.com.devleo.contagora.statement.StatementDtos.StatementItem;
@@ -31,11 +33,14 @@ public class StatementService {
     private final InstallmentRepository installments;
     private final CardService cardService;
     private final UserRepository users;
+    private final ReceiptService receiptService;
 
-    public StatementService(InstallmentRepository installments, CardService cardService, UserRepository users) {
+    public StatementService(InstallmentRepository installments, CardService cardService, UserRepository users,
+            ReceiptService receiptService) {
         this.installments = installments;
         this.cardService = cardService;
         this.users = users;
+        this.receiptService = receiptService;
     }
 
     /** Fatura de um cartão no mês: o que entrou nela e quanto cada pessoa deve. */
@@ -58,7 +63,7 @@ public class StatementService {
         return build(month, null, null, null, installments.findStatementOfUser(userId, month.atDay(1)));
     }
 
-    private static StatementResponse build(YearMonth month, CardSummary card, LocalDate closingDate,
+    private StatementResponse build(YearMonth month, CardSummary card, LocalDate closingDate,
             LocalDate dueDate, List<Installment> items) {
         Map<Long, PersonTotal> byPerson = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;
@@ -72,11 +77,13 @@ public class StatementService {
                 .sorted(Comparator.comparing(PersonTotal::owner).reversed()
                         .thenComparing(pt -> pt.name().toLowerCase()))
                 .toList();
+        Set<Long> withReceipt = receiptService.infoOf(
+                items.stream().map(i -> i.getPurchase().getId()).distinct().toList()).keySet();
         return new StatementResponse(month.toString(), card, closingDate, dueDate, total, people,
-                items.stream().map(StatementService::toItem).toList());
+                items.stream().map(i -> toItem(i, withReceipt.contains(i.getPurchase().getId()))).toList());
     }
 
-    private static StatementItem toItem(Installment i) {
+    private static StatementItem toItem(Installment i, boolean hasReceipt) {
         Purchase p = i.getPurchase();
         return new StatementItem(
                 p.getId(),
@@ -87,6 +94,7 @@ public class StatementService {
                 p.getPurchaseDate(),
                 i.getNumber(),
                 p.getInstallmentCount(),
-                i.getAmount());
+                i.getAmount(),
+                hasReceipt);
     }
 }

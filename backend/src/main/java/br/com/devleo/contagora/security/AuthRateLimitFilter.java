@@ -20,8 +20,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Limite de tentativas nas rotas que conferem senha ou criam conta (padrão: 10 por minuto por IP em cada rota).
- * Dificulta adivinhar senhas por força bruta.
+ * Limite de tentativas nas rotas que conferem senha ou código, criam conta ou mandam e-mail (padrão: 10 por
+ * minuto por IP em cada rota). Dificulta adivinhar senhas e códigos por força bruta e usar o app para disparar
+ * e-mails em massa.
  *
  * <p>O IP vem de request.getRemoteAddr(): com server.forward-headers-strategy=native, o Tomcat só usa o
  * X-Forwarded-For quando a conexão vem de um proxy da rede interna. A rota é comparada já decodificada,
@@ -32,7 +33,10 @@ import jakarta.servlet.http.HttpServletResponse;
 public class AuthRateLimitFilter extends OncePerRequestFilter {
 
     private static final Set<String> LIMITED_PATHS = Set.of(
-            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/me/password");
+            "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/me/password",
+            "/api/v1/auth/login/2fa", "/api/v1/auth/login/2fa/resend",
+            "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset",
+            "/api/v1/me/2fa/setup", "/api/v1/me/2fa/enable", "/api/v1/me/2fa/disable");
 
     private static final UrlPathHelper PATHS = new UrlPathHelper();
 

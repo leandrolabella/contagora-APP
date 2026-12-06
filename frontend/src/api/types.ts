@@ -1,6 +1,11 @@
 // Tipos espelhando os DTOs do backend.
 
-export type Me = { id: number; name: string; email: string };
+export type Me = { id: number; name: string; email: string; twoFactorEnabled: boolean };
+
+/** Resposta do login quando a conta pede o código enviado por e-mail. */
+export type TwoFactorChallenge = { twoFactorRequired: true; emailHint: string };
+
+export type ReceiptInfo = { purchaseId: number; fileName: string; contentType: string; sizeBytes: number };
 
 export type Person = { id: number; name: string; owner: boolean };
 
@@ -31,6 +36,7 @@ export type Purchase = {
   installmentCount: number;
   purchaseDate: string;
   installments: Installment[];
+  receipt: ReceiptInfo | null;
 };
 
 export type PurchaseInput = {
@@ -53,6 +59,7 @@ export type StatementItem = {
   installmentNumber: number;
   installmentCount: number;
   amount: number;
+  hasReceipt: boolean;
 };
 
 export type PersonTotal = { personId: number; name: string; owner: boolean; total: number };

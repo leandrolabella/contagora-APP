@@ -29,6 +29,9 @@ public class User {
 
     private String passwordHash;
 
+    /** Verificação em duas etapas: pede um código enviado por e-mail a cada login. */
+    private boolean twoFactorEnabled;
+
     @Column(insertable = false, updatable = false)
     private Instant createdAt;
 
@@ -44,5 +47,13 @@ public class User {
 
     public void changePassword(String passwordHash) {
         this.passwordHash = passwordHash;
+    }
+
+    public void enableTwoFactor() {
+        this.twoFactorEnabled = true;
+    }
+
+    public void disableTwoFactor() {
+        this.twoFactorEnabled = false;
     }
 }

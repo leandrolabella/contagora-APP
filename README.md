@@ -10,7 +10,7 @@ fechamento e de vencimento de cada cartão.
 
 | Pasta | O que é |
 |---|---|
-| [`backend/`](backend) | API em Java 21 + Spring Boot 4 (Spring Security com sessão, JPA, Flyway, PostgreSQL) |
+| [`backend/`](backend) | API em Java 21 + Spring Boot 4 (Spring Security com sessão, JPA, Flyway, PostgreSQL, OpenPDF) |
 | [`frontend/`](frontend) | Interface em React 19 + TypeScript + Vite |
 
 ## Rodar localmente
@@ -18,9 +18,9 @@ fechamento e de vencimento de cada cartão.
 Pré-requisitos: Java 21, Node 22+ e Docker.
 
 ```bash
-# 1. banco (Postgres em container, porta 5434)
+# 1. banco (Postgres, porta 5434) e Mailpit (caixa de e-mail falsa: SMTP 1026, interface 8026)
 cd backend
-docker compose up -d db
+docker compose up -d
 
 # 2. API (porta 8081)
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
@@ -31,7 +31,11 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5174 e crie uma conta.
+Abra http://localhost:5174 e crie uma conta. Os e-mails do app (código da verificação em duas etapas,
+link de "esqueci minha senha") não saem para a internet no dev: aparecem em http://localhost:8026.
+
+Em produção, a API precisa também de `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`,
+`MAIL_FROM` e `APP_URL` (endereço do frontend, usado nos links dos e-mails).
 
 ## Testes
 

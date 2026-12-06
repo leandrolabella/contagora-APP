@@ -200,7 +200,17 @@ function HeroTile({ statement, filtered }: { statement: Statement; filtered: boo
             {statement.people.length === 1 ? 'pessoa' : 'pessoas'}
           </p>
         )}
-        {statement.total > 0 && <ShareButton statement={statement} />}
+        <div className="hero-actions">
+          {statement.total > 0 && <ShareButton statement={statement} />}
+          <a
+            className="btn btn-sm btn-on-ink"
+            href={statementsApi.reportUrl(statement.month, statement.card?.id)}
+            download
+            aria-label={`Baixar o acerto de ${monthLabel(statement.month).toLowerCase()} em PDF`}
+          >
+            <Icon name="download" size={18} /> PDF
+          </a>
+        </div>
       </div>
       <Donut people={statement.people} total={statement.total} />
     </section>
@@ -323,6 +333,12 @@ function Extrato({
                   <span className="extrato-meta">
                     {formatShortDate(item.purchaseDate)}
                     {showCard && <> · {item.card.nickname}</>}
+                    {item.hasReceipt && (
+                      <span className="has-receipt" title="Tem comprovante">
+                        <Icon name="clip" size={14} />
+                        <span className="visually-hidden">com comprovante</span>
+                      </span>
+                    )}
                     {item.installmentCount > 1 && (
                       <span className="pill">
                         {item.installmentNumber} de {item.installmentCount}

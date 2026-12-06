@@ -4,11 +4,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.UUID;
 
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 import com.jayway.jsonpath.JsonPath;
@@ -75,6 +77,12 @@ public final class ApiClient {
         return perform(MockMvcRequestBuilders.put(url).contentType(MediaType.APPLICATION_JSON).content(json), true);
     }
 
+    /** PUT multipart com o arquivo no campo "file", como o input type=file do frontend manda. */
+    public ResultActions upload(String url, String fileName, String contentType, byte[] content) throws Exception {
+        return perform(MockMvcRequestBuilders.multipart(HttpMethod.PUT, url)
+                .file(new MockMultipartFile("file", fileName, contentType, content)), true);
+    }
+
     public ResultActions delete(String url) throws Exception {
         return perform(MockMvcRequestBuilders.delete(url), true);
     }
@@ -91,7 +99,7 @@ public final class ApiClient {
         return ((Number) JsonPath.read(result.andReturn().getResponse().getContentAsString(), "$.id")).longValue();
     }
 
-    private ResultActions perform(MockHttpServletRequestBuilder builder, boolean sendCsrf) throws Exception {
+    private ResultActions perform(AbstractMockHttpServletRequestBuilder<?> builder, boolean sendCsrf) throws Exception {
         if (session != null) {
             builder.cookie(session);
         }

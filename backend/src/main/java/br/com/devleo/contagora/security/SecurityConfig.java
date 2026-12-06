@@ -41,7 +41,9 @@ public class SecurityConfig {
             SecurityContextRepository securityContextRepository) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/auth/register", "/api/v1/auth/login",
+                        "/api/v1/auth/login/2fa", "/api/v1/auth/login/2fa/resend",
+                        "/api/v1/auth/password/forgot", "/api/v1/auth/password/reset").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                 .requestMatchers("/api/**").authenticated()
                 // fora de /api/** fica o frontend (arquivos estáticos), quando ele existir

@@ -16,6 +16,10 @@ const PATHS = {
   calendar: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
   check: 'M5 12.5l4.5 4.5L19 7',
   pie: 'M12 3a9 9 0 1 0 9 9h-9V3zM15 2.5A9 9 0 0 1 21.5 9H15V2.5z',
+  clip: 'M20.5 11.5l-8.2 8.2a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8',
+  download: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  shield: 'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM8.5 12l2.5 2.5 4.5-5',
+  file: 'M14 3H6v18h12V7l-4-4zM14 3v4h4M9 13h6M9 17h4',
 } as const;
 
 export type IconName = keyof typeof PATHS;

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
 import { Icon } from '../components/Icon';
+import type { ReceiptInfo } from '../api/types';
+import { formatBytes } from '../components/ReceiptPicker';
 import { Alert, Avatar, Button, ConfirmDialog, ErrorState, Spinner } from '../components/ui';
 import { personColor } from '../lib/colors';
 import { formatMoney } from '../lib/money';
@@ -12,7 +14,7 @@ import { useLoad } from '../lib/useLoad';
 export function PurchasePage() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
-  const flash = (useLocation().state as { flash?: string } | null)?.flash;
+  const { flash, flashTone } = (useLocation().state as { flash?: string; flashTone?: 'error' } | null) ?? {};
   const [confirming, setConfirming] = useState(false);
   const data = useLoad(() => Promise.all([purchasesApi.get(id), cardsApi.list(), peopleApi.list()]), [id]);
 
@@ -38,7 +40,7 @@ export function PurchasePage() {
         <Icon name="arrowLeft" size={18} /> Voltar ao acerto
       </Link>
 
-      {flash && <Alert tone="success">{flash}</Alert>}
+      {flash && <Alert tone={flashTone ?? 'success'}>{flash}</Alert>}
 
       <article className="ticket">
         <header className="ticket-head">
@@ -82,6 +84,8 @@ export function PurchasePage() {
         </ol>
       </article>
 
+      {purchase.receipt && <ReceiptCard purchaseId={purchase.id} receipt={purchase.receipt} />}
+
       <div className="ticket-actions">
         <Link to={`/compras/${id}/editar`} className="btn btn-ink">
           <Icon name="edit" size={18} /> Editar
@@ -111,5 +115,31 @@ export function PurchasePage() {
         }}
       />
     </div>
+  );
+}
+
+/** Comprovante anexado: foto aparece em miniatura; PDF vira um cartão de arquivo. Os dois abrem em outra aba. */
+function ReceiptCard({ purchaseId, receipt }: { purchaseId: number; receipt: ReceiptInfo }) {
+  const url = purchasesApi.receiptUrl(purchaseId);
+  const isImage = receipt.contentType.startsWith('image/');
+  return (
+    <section className="receipt-card" aria-label="Comprovante">
+      <a href={url} target="_blank" rel="noopener" className="receipt-card-link">
+        {isImage ? (
+          <img src={url} alt={`Comprovante: ${receipt.fileName}`} className="receipt-card-image" loading="lazy" />
+        ) : (
+          <span className="attachment-thumb attachment-icon" aria-hidden="true">
+            <Icon name="file" size={24} />
+          </span>
+        )}
+        <span className="attachment-info">
+          <span className="kicker">Comprovante</span>
+          <strong>{receipt.fileName}</strong>
+          <small>
+            {formatBytes(receipt.sizeBytes)} · abrir em outra aba
+          </small>
+        </span>
+      </a>
+    </section>
   );
 }

@@ -1,5 +1,6 @@
 # Ambiente local do Contagora (infra própria, independente de qualquer outro projeto).
-#   Subir o banco:   docker compose up -d db
+#   Subir tudo:      docker compose up -d       (banco + Mailpit)
+#   Ver e-mails:     http://localhost:8026      (Mailpit: caixa de entrada falsa, nada sai para a internet)
 #   Derrubar:        docker compose down        (os dados ficam no volume)
 #   Zerar o banco:   docker compose down -v
 name: contagora
@@ -22,6 +23,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  mail:
+    image: axllent/mailpit:v1.34.0
+    container_name: contagora-mail
+    ports:
+      - "1026:1025"     # SMTP (portas próprias: não colidem com o Mailpit de outros projetos)
+      - "8026:8025"     # interface web
 
 volumes:
   contagora-pgdata:

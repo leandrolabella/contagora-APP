@@ -44,6 +44,9 @@ public final class PurchaseDtos {
 
     public record PersonSummary(Long id, String name) {}
 
+    /** Dados do comprovante anexado (o arquivo em si sai em GET /purchases/{id}/receipt). */
+    public record ReceiptInfo(Long purchaseId, String fileName, String contentType, int sizeBytes) {}
+
     public record InstallmentResponse(int number, BigDecimal amount, String statementMonth) {
 
         static InstallmentResponse from(Installment i) {
@@ -59,9 +62,11 @@ public final class PurchaseDtos {
             BigDecimal totalAmount,
             int installmentCount,
             LocalDate purchaseDate,
-            List<InstallmentResponse> installments) {
+            List<InstallmentResponse> installments,
+            ReceiptInfo receipt) {
 
-        static PurchaseResponse from(Purchase p) {
+        /** @param receipt comprovante da compra, ou null se não tiver */
+        static PurchaseResponse from(Purchase p, ReceiptInfo receipt) {
             return new PurchaseResponse(
                     p.getId(),
                     p.getCard().getId(),
@@ -70,7 +75,8 @@ public final class PurchaseDtos {
                     p.getTotalAmount(),
                     p.getInstallmentCount(),
                     p.getPurchaseDate(),
-                    p.getInstallments().stream().map(InstallmentResponse::from).toList());
+                    p.getInstallments().stream().map(InstallmentResponse::from).toList(),
+                    receipt);
         }
     }
 }

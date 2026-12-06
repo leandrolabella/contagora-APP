@@ -1,6 +1,7 @@
 package br.com.devleo.contagora.purchase;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.devleo.contagora.purchase.PurchaseDtos.CreatePurchaseRequest;
 import br.com.devleo.contagora.purchase.PurchaseDtos.PurchaseResponse;
+import br.com.devleo.contagora.purchase.PurchaseDtos.ReceiptInfo;
 import br.com.devleo.contagora.purchase.PurchaseDtos.UpdatePurchaseRequest;
 import br.com.devleo.contagora.security.AuthenticatedUser;
 import jakarta.validation.Valid;
@@ -25,37 +27,45 @@ import jakarta.validation.Valid;
 public class PurchaseController {
 
     private final PurchaseService purchaseService;
+    private final ReceiptService receiptService;
 
-    public PurchaseController(PurchaseService purchaseService) {
+    public PurchaseController(PurchaseService purchaseService, ReceiptService receiptService) {
         this.purchaseService = purchaseService;
+        this.receiptService = receiptService;
     }
 
     @PostMapping("/cards/{cardId}/purchases")
     @ResponseStatus(HttpStatus.CREATED)
     public PurchaseResponse create(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long cardId,
             @Valid @RequestBody CreatePurchaseRequest request) {
-        return PurchaseResponse.from(purchaseService.create(me.id(), cardId, request));
+        return PurchaseResponse.from(purchaseService.create(me.id(), cardId, request), null);
     }
 
     @GetMapping("/cards/{cardId}/purchases")
     public List<PurchaseResponse> listByCard(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long cardId) {
-        return purchaseService.listByCard(me.id(), cardId).stream().map(PurchaseResponse::from).toList();
+        List<Purchase> list = purchaseService.listByCard(me.id(), cardId);
+        Map<Long, ReceiptInfo> receipts = receiptService.infoOf(list.stream().map(Purchase::getId).toList());
+        return list.stream().map(p -> PurchaseResponse.from(p, receipts.get(p.getId()))).toList();
     }
 
     @GetMapping("/purchases/{purchaseId}")
     public PurchaseResponse get(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId) {
-        return PurchaseResponse.from(purchaseService.get(me.id(), purchaseId));
+        return withReceipt(purchaseService.get(me.id(), purchaseId));
     }
 
     @PutMapping("/purchases/{purchaseId}")
     public PurchaseResponse update(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId,
             @Valid @RequestBody UpdatePurchaseRequest request) {
-        return PurchaseResponse.from(purchaseService.update(me.id(), purchaseId, request));
+        return withReceipt(purchaseService.update(me.id(), purchaseId, request));
     }
 
     @DeleteMapping("/purchases/{purchaseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@AuthenticationPrincipal AuthenticatedUser me, @PathVariable Long purchaseId) {
         purchaseService.delete(me.id(), purchaseId);
+    }
+
+    private PurchaseResponse withReceipt(Purchase purchase) {
+        return PurchaseResponse.from(purchase, receiptService.infoOf(List.of(purchase.getId())).get(purchase.getId()));
     }
 }

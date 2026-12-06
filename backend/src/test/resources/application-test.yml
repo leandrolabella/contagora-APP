@@ -9,6 +9,12 @@ server:
       cookie:
         secure: false
 
+spring:
+  mail:
+    host: localhost                # nunca usado: os testes trocam o Mailer por um que só guarda as mensagens
+
 contagora:
+  app-url: http://app.test
+  mail-from: Contagora <nao-responda@contagora.test>
   rate-limit:
     enabled: false                 # os testes fazem muitos cadastros/logins seguidos do mesmo "IP"

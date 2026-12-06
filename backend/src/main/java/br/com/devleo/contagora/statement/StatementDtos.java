@@ -35,5 +35,6 @@ public final class StatementDtos {
             LocalDate purchaseDate,
             int installmentNumber,
             int installmentCount,
-            BigDecimal amount) {}
+            BigDecimal amount,
+            boolean hasReceipt) {}
 }

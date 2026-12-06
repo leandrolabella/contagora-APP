@@ -55,7 +55,9 @@ export function setUnauthenticatedHandler(handler: () => void) {
 
 async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const isForm = body instanceof FormData;
+  // FormData: o navegador monta o Content-Type multipart com o boundary
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') {
     const token = await csrfToken();
     if (token) headers['X-XSRF-TOKEN'] = token;
@@ -67,7 +69,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
       method,
       headers,
       credentials: 'same-origin',
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
   } catch {
     throw new ApiError({ status: 0, code: 'NETWORK_ERROR', detail: 'Sem conexão com o servidor. Tente de novo em instantes.' });
@@ -98,6 +100,12 @@ export const api = {
   post: <T = void>(url: string, body?: unknown) => request<T>('POST', url, body),
   put: <T = void>(url: string, body?: unknown) => request<T>('PUT', url, body),
   delete: <T = void>(url: string) => request<T>('DELETE', url),
+  /** PUT multipart com um arquivo no campo "file". */
+  putFile: <T>(url: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return request<T>('PUT', url, form);
+  },
 };
 
 /** Mensagem amigável para qualquer erro. */

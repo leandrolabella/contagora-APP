@@ -40,6 +40,16 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-session-jdbc</artifactId>
 		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
+		<!-- PDF do acerto do mês. A 3.x é a última linha que roda em Java 21 (a 4.x exige Java 25). -->
+		<dependency>
+			<groupId>com.github.librepdf</groupId>
+			<artifactId>openpdf</artifactId>
+			<version>3.0.7</version>
+		</dependency>
 		<!-- Spring Boot 4: sem o starter do Flyway as migrations NÃO rodam -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

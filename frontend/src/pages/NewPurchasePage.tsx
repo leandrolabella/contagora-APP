@@ -4,6 +4,7 @@ import { ApiError, errorMessage } from '../api/client';
 import { cardsApi, peopleApi, purchasesApi } from '../api/endpoints';
 import { BRAND_LABEL, type Card, type Person, type Purchase } from '../api/types';
 import { Icon } from '../components/Icon';
+import { ReceiptPicker } from '../components/ReceiptPicker';
 import { Alert, Avatar, Button, EmptyState, ErrorState, Field, MoneyInput, Spinner } from '../components/ui';
 import { splitInstallments, statementMonthFor } from '../lib/billing';
 import { personColor } from '../lib/colors';
@@ -69,8 +70,12 @@ function PurchaseForm({ cards, people, editing }: { cards: Card[]; people: Perso
   const [cents, setCents] = useState(editing ? Math.round(editing.totalAmount * 100) : 0);
   const [installments, setInstallments] = useState(editing?.installmentCount ?? 1);
   const [date, setDate] = useState(editing?.purchaseDate ?? todayIso());
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [receiptRemoved, setReceiptRemoved] = useState(false);
+  const [receiptError, setReceiptError] = useState<string>();
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
+  const existingReceipt = editing && !receiptRemoved ? editing.receipt : null;
 
   useEffect(() => {
     if (!editing) localStorage.setItem(LAST_CARD_KEY, String(cardId));
@@ -98,12 +103,26 @@ function PurchaseForm({ cards, people, editing }: { cards: Card[]; people: Perso
         installmentCount: installments,
         purchaseDate: date,
       };
+      const purchase = editing
+        ? await purchasesApi.update(editing.id, { ...input, cardId })
+        : await purchasesApi.create(cardId, input);
+
+      // o comprovante vai depois: se falhar, a compra já está salva e a pessoa tenta de novo na edição
+      try {
+        if (receiptFile) await purchasesApi.uploadReceipt(purchase.id, receiptFile);
+        else if (editing?.receipt && receiptRemoved) await purchasesApi.removeReceipt(purchase.id);
+      } catch (err) {
+        navigate(`/compras/${purchase.id}`, {
+          replace: !!editing,
+          state: { flash: `A compra foi salva, mas o comprovante não: ${errorMessage(err)}`, flashTone: 'error' },
+        });
+        return;
+      }
+
       if (editing) {
-        const purchase = await purchasesApi.update(editing.id, { ...input, cardId });
         navigate(backTo, { replace: true, state: { flash: `"${purchase.description}" foi atualizada.` } });
         return;
       }
-      const purchase = await purchasesApi.create(cardId, input);
       const first = purchase.installments[0].statementMonth;
       navigate(`/?mes=${first}&cartao=${cardId}`, {
         state: { flash: `"${purchase.description}" entrou no acerto de ${monthLabel(first).toLowerCase()}.` },
@@ -215,6 +234,18 @@ function PurchaseForm({ cards, people, editing }: { cards: Card[]; people: Perso
             </div>
           )}
         </Field>
+
+        <ReceiptPicker
+          file={receiptFile}
+          existing={existingReceipt}
+          existingUrl={editing ? purchasesApi.receiptUrl(editing.id) : undefined}
+          error={receiptError}
+          onPick={(file, problem) => {
+            setReceiptFile(file);
+            setReceiptError(problem);
+          }}
+          onRemoveExisting={() => setReceiptRemoved(true)}
+        />
       </div>
 
       <aside className="compose-preview" aria-live="polite">
@@ -265,6 +296,11 @@ function PurchaseForm({ cards, people, editing }: { cards: Card[]; people: Perso
           <p className="receipt-note">
             {card.nickname}: fecha dia {card.closingDay}, vence dia {card.dueDay}.
           </p>
+          {(receiptFile || existingReceipt) && (
+            <p className="receipt-note receipt-attached">
+              <Icon name="clip" size={16} /> {receiptFile?.name ?? existingReceipt?.fileName}
+            </p>
+          )}
         </div>
         <Button type="submit" variant="ink" busy={busy} className="btn-block btn-lg" disabled={!ready}>
           {editing ? 'Salvar alterações' : <>Registrar {cents > 0 ? formatMoney(cents / 100) : 'compra'}</>}

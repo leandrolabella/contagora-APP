@@ -30,6 +30,11 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public java.util.Optional<User> findByEmail(String email) {
+        return users.findByEmail(User.normalizeEmail(email));
+    }
+
+    @Transactional(readOnly = true)
     public User get(Long id) {
         return users.findById(id)
                 .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Usuário não encontrado."));

@@ -7,6 +7,7 @@ import { AppShell } from './components/AppShell';
 import { AccountPage } from './pages/AccountPage';
 import { CardsPage } from './pages/CardsPage';
 import { LoginPage } from './pages/LoginPage';
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPages';
 import { EditPurchasePage, NewPurchasePage } from './pages/NewPurchasePage';
 import { PeoplePage } from './pages/PeoplePage';
 import { PurchasePage } from './pages/PurchasePage';
@@ -23,7 +24,10 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<PublicOnly />}>
             <Route path="/entrar" element={<LoginPage />} />
             <Route path="/criar-conta" element={<RegisterPage />} />
+            <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
           </Route>
+          {/* aberta pelo link do e-mail, logado ou não */}
+          <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
           <Route element={<RequireAuth />}>
             <Route element={<AppShell />}>
               <Route index element={<StatementPage />} />

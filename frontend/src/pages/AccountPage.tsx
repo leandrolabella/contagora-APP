@@ -4,6 +4,7 @@ import { authApi } from '../api/endpoints';
 import { useAuth, useMe } from '../auth/AuthContext';
 import { Alert, Avatar, Button, Field } from '../components/ui';
 import { OWNER_COLOR } from '../lib/colors';
+import { TwoFactorSection } from './TwoFactorSection';
 
 export function AccountPage() {
   const me = useMe();
@@ -61,6 +62,8 @@ export function AccountPage() {
           </Button>
         </div>
       </form>
+
+      <TwoFactorSection />
 
       <Button variant="danger-ghost" icon="logout" className="btn-block" onClick={logout}>
         Sair

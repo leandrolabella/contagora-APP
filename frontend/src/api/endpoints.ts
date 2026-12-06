@@ -1,9 +1,17 @@
 import { api } from './client';
-import type { Card, CardInput, Me, Person, Purchase, PurchaseInput, Statement } from './types';
+import type { Card, CardInput, Me, Person, Purchase, PurchaseInput, ReceiptInfo, Statement, TwoFactorChallenge } from './types';
 
 export const authApi = {
   me: () => api.get<Me>('/api/v1/me'),
-  login: (email: string, password: string) => api.post<Me>('/api/v1/auth/login', { email, password }),
+  login: (email: string, password: string) =>
+    api.post<Me | TwoFactorChallenge>('/api/v1/auth/login', { email, password }),
+  verifyLoginCode: (code: string) => api.post<Me>('/api/v1/auth/login/2fa', { code }),
+  resendLoginCode: () => api.post('/api/v1/auth/login/2fa/resend'),
+  forgotPassword: (email: string) => api.post('/api/v1/auth/password/forgot', { email }),
+  resetPassword: (token: string, newPassword: string) => api.post('/api/v1/auth/password/reset', { token, newPassword }),
+  startTwoFactorSetup: () => api.post('/api/v1/me/2fa/setup'),
+  enableTwoFactor: (code: string) => api.post<Me>('/api/v1/me/2fa/enable', { code }),
+  disableTwoFactor: (password: string) => api.post<Me>('/api/v1/me/2fa/disable', { password }),
   register: (name: string, email: string, password: string) =>
     api.post<Me>('/api/v1/auth/register', { name, email, password }),
   logout: () => api.post('/api/v1/auth/logout'),
@@ -31,9 +39,16 @@ export const purchasesApi = {
   get: (id: number) => api.get<Purchase>(`/api/v1/purchases/${id}`),
   update: (id: number, input: PurchaseInput & { cardId: number }) => api.put<Purchase>(`/api/v1/purchases/${id}`, input),
   remove: (id: number) => api.delete(`/api/v1/purchases/${id}`),
+  uploadReceipt: (id: number, file: File) => api.putFile<ReceiptInfo>(`/api/v1/purchases/${id}/receipt`, file),
+  removeReceipt: (id: number) => api.delete(`/api/v1/purchases/${id}/receipt`),
+  /** Endereço do arquivo: abre direto no navegador (o cookie de sessão vai junto). */
+  receiptUrl: (id: number) => `/api/v1/purchases/${id}/receipt`,
 };
 
 export const statementsApi = {
   ofUser: (month: string) => api.get<Statement>(`/api/v1/statements/${month}`),
   ofCard: (cardId: number, month: string) => api.get<Statement>(`/api/v1/cards/${cardId}/statements/${month}`),
+  /** PDF do acerto do mês (todos os cartões ou um só). */
+  reportUrl: (month: string, cardId?: number | null) =>
+    `/api/v1/statements/${month}/report.pdf${cardId ? `?cardId=${cardId}` : ''}`,
 };
