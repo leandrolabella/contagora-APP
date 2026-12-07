@@ -4,7 +4,7 @@
 # Variáveis de ambiente obrigatórias: ver README ("Produção").
 
 # ---- 1. frontend: build do Vite ----
-FROM node:24-alpine AS frontend
+FROM node:25-alpine AS frontend
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
