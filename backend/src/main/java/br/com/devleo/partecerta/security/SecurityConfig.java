@@ -23,6 +23,9 @@ import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
  * Autenticação por sessão: cookie SESSION (HttpOnly) com a sessão guardada no Postgres (Spring Session JDBC).
@@ -55,6 +58,20 @@ public class SecurityConfig {
                 .spa()
                 .csrfTokenRepository(csrfTokenRepository))
             .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
+            // Sem "requisição salva": o padrão guarda na sessão a URL que deu 401 para voltar a ela depois do
+            // login, e para isso cria uma sessão no Postgres a cada acesso anônimo (que duraria 30 dias). Uma SPA
+            // não precisa disso, e assim ninguém enche a tabela de sessões só chamando a API sem login.
+            .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+            // CSP: o frontend só carrega arquivos do próprio domínio. blob: em img-src é a prévia da foto do
+            // comprovante antes do envio. O download do comprovante manda a própria CSP (ver ReceiptController).
+            .headers(headers -> headers
+                .contentSecurityPolicy(csp -> csp.policyDirectives(
+                        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                        + "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; "
+                        + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'"))
+                .referrerPolicy(ref -> ref.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy",
+                        "camera=(), microphone=(), geolocation=(), payment=()")))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint(handlers.entryPoint())
                 .accessDeniedHandler(handlers.accessDeniedHandler()))

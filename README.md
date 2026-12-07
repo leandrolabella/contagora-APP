@@ -112,6 +112,28 @@ e `PORT` (padrão 8080).
 - `/actuator/health` responde `{"status":"UP"}` para health checks (`/actuator/health/liveness` e
   `/actuator/health/readiness` também existem). Nada além disso do Actuator fica exposto.
 
+## Segurança
+
+- **Login:** sessão em cookie `HttpOnly`, `Secure` e `SameSite=Lax`, guardada no Postgres. O id da sessão muda a
+  cada login, e trocar ou redefinir a senha derruba as outras sessões.
+- **Senhas:** guardadas com BCrypt. A verificação em duas etapas manda um código de 6 dígitos por e-mail, que
+  vale 10 minutos e aceita até 5 tentativas.
+- **CSRF:** toda escrita exige o header `X-XSRF-TOKEN` com o valor do cookie `XSRF-TOKEN`.
+- **Limite de tentativas:** 10 por minuto, por IP, em cada rota de login, cadastro, código e senha. Acima disso,
+  a resposta é 429 com `Retry-After`. A rota é comparada já decodificada, então `%6Cogin` conta como `login`.
+- **Dados de outros usuários:** toda consulta filtra pelo dono, e o id de outro usuário dá 404.
+- **Comprovantes:** o tipo é conferido pelos primeiros bytes do arquivo (só JPG, PNG, WebP ou PDF, até 5 MB) e
+  devolvido com `nosniff`.
+- **Cabeçalhos:**
+  - CSP que só aceita arquivos do próprio domínio;
+  - `X-Frame-Options: DENY`;
+  - `Referrer-Policy`;
+  - `Permissions-Policy`;
+  - HSTS.
+- **Visitantes sem login:** acessar a API sem login não cria sessão no banco.
+- **Dependências:** o Dependabot abre um PR por semana com as atualizações de Maven, npm, Docker e GitHub Actions.
+  O CI roda nesses PRs.
+
 ## Testes
 
 ```bash
