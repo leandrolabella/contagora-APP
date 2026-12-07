@@ -48,6 +48,12 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-mail</artifactId>
 		</dependency>
+		<!-- Só o motor do Thymeleaf, para os e-mails em HTML (escapa o que vem do usuário). Sem o starter, que
+		     ligaria as views do Spring MVC: o frontend é a SPA. -->
+		<dependency>
+			<groupId>org.thymeleaf</groupId>
+			<artifactId>thymeleaf</artifactId>
+		</dependency>
 		<!-- PDF do acerto do mês. A 3.x é a última linha que roda em Java 21 (a 4.x exige Java 25). -->
 		<dependency>
 			<groupId>com.github.librepdf</groupId>

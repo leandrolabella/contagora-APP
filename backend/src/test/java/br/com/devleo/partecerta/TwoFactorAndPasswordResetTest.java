@@ -166,6 +166,22 @@ class TwoFactorAndPasswordResetTest {
         outro.post("/api/v1/auth/login/2fa/resend", "{}").andExpect(jsonPath("$.code").value("LOGIN_EXPIRED"));
     }
 
+    @Test
+    void codigoColadoComEspacosTambemValeEOEmailVaiEmHtmlETexto() throws Exception {
+        ApiClient conta = ApiClient.register(mvc, "Espaçosa");
+        String email = conta.email();
+        conta.post("/api/v1/me/2fa/setup", "{}").andExpect(status().isNoContent());
+        RecordingMailer.Message mail = mailer.last(email);
+        String code = mailer.lastCode(email);
+        assertThat(mail.html()).contains(">" + code + "<").contains("Confirme que este e-mail é seu");
+        assertThat(mail.text()).contains("    " + code);
+
+        String spaced = code.substring(0, 3) + " " + code.substring(3);
+        conta.post("/api/v1/me/2fa/enable", "{\"code\":\" %s \"}".formatted(spaced))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.twoFactorEnabled").value(true));
+    }
+
     /** Um código diferente do certo. */
     private static String other(String code) {
         return code.equals("000000") ? "111111" : "000000";

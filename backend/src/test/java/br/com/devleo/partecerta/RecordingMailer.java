@@ -5,18 +5,19 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import br.com.devleo.partecerta.mail.Email;
 import br.com.devleo.partecerta.mail.Mailer;
 
 /** Mailer dos testes: não envia nada, só guarda as mensagens para o teste ler o código ou o link. */
 public class RecordingMailer implements Mailer {
 
-    public record Message(String to, String subject, String text) {}
+    public record Message(String to, String subject, String text, String html) {}
 
     private final List<Message> sent = new CopyOnWriteArrayList<>();
 
     @Override
-    public void send(String to, String subject, String text) {
-        sent.add(new Message(to, subject, text));
+    public void send(String to, Email email) {
+        sent.add(new Message(to, email.subject(), email.text(), email.html()));
     }
 
     public List<Message> to(String email) {

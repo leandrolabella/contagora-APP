@@ -34,7 +34,7 @@ public final class AuthDtos {
     public record TwoFactorChallenge(boolean twoFactorRequired, String emailHint) {}
 
     public record VerifyCodeRequest(
-            @NotBlank @Pattern(regexp = "\\s*\\d{6}\\s*", message = "O código tem 6 números.") String code) {}
+            @NotBlank @Pattern(regexp = "\\s*(\\d\\s*){6}", message = "O código tem 6 números.") String code) {}
 
     public record ForgotPasswordRequest(@NotBlank @Email @Size(max = 254) String email) {}
 

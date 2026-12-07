@@ -6,11 +6,13 @@ import java.util.concurrent.Executors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
 
 import jakarta.annotation.PreDestroy;
+import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 
 /**
  * Envia pelo SMTP configurado em spring.mail.* (no dev, o Mailpit do docker-compose).
@@ -33,17 +35,19 @@ public class SmtpMailer implements Mailer {
     }
 
     @Override
-    public void send(String to, String subject, String text) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(to);
-        message.setSubject(subject);
-        message.setText(text);
+    public void send(String to, Email email) {
         executor.execute(() -> {
             try {
+                MimeMessage message = sender.createMimeMessage();
+                // multipart/alternative: o leitor de e-mail mostra o HTML e, se não souber, o texto puro
+                MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+                helper.setFrom(from);
+                helper.setTo(to);
+                helper.setSubject(email.subject());
+                helper.setText(email.text(), email.html());
                 sender.send(message);
-            } catch (RuntimeException e) {
-                log.error("Falha ao enviar e-mail \"{}\"", subject, e);
+            } catch (MessagingException | RuntimeException e) {
+                log.error("Falha ao enviar e-mail \"{}\"", email.subject(), e);
             }
         });
     }

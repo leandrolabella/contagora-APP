@@ -124,7 +124,7 @@ public class OneTimeCodes {
             return false;
         }
         return MessageDigest.isEqual(code.getCodeHash().getBytes(StandardCharsets.US_ASCII),
-                hash(plain.trim()).getBytes(StandardCharsets.US_ASCII));
+                hash(plain.replaceAll("\\s", "")).getBytes(StandardCharsets.US_ASCII));
     }
 
     static String hash(String value) {

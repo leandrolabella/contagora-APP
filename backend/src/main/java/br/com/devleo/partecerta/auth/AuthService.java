@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.devleo.partecerta.auth.AuthDtos.RegisterRequest;
 import br.com.devleo.partecerta.auth.OneTimeCode.Purpose;
 import br.com.devleo.partecerta.common.error.ApiException;
+import br.com.devleo.partecerta.mail.MailTemplates;
 import br.com.devleo.partecerta.mail.Mailer;
 import br.com.devleo.partecerta.user.User;
 import br.com.devleo.partecerta.user.UserService;
@@ -22,16 +23,19 @@ public class AuthService {
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
     private final OneTimeCodes codes;
     private final Mailer mailer;
+    private final MailTemplates templates;
     private final String appUrl;
 
     public AuthService(UserService userService, PasswordEncoder passwordEncoder,
             FindByIndexNameSessionRepository<? extends Session> sessions, OneTimeCodes codes, Mailer mailer,
+            MailTemplates templates,
             @Value("${partecerta.app-url}") String appUrl) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.codes = codes;
         this.mailer = mailer;
+        this.templates = templates;
         this.appUrl = appUrl.replaceAll("/+$", "");
     }
 
@@ -62,16 +66,8 @@ public class AuthService {
     public void requestPasswordReset(String email) {
         userService.findByEmail(email).ifPresent(user -> {
             String token = codes.issueResetToken(user);
-            mailer.send(user.getEmail(), "Redefinir sua senha do Parte Certa", """
-                    Olá, %s!
-
-                    Recebemos um pedido para redefinir a senha da sua conta no Parte Certa.
-                    Para escolher uma senha nova, abra o link abaixo (vale por 30 minutos e só pode ser usado uma vez):
-
-                    %s/redefinir-senha?token=%s
-
-                    Se não foi você, ignore este e-mail: sua senha continua a mesma.
-                    """.formatted(user.getName(), appUrl, token));
+            mailer.send(user.getEmail(), templates.passwordReset(user.getName(),
+                    appUrl + "/redefinir-senha?token=" + token));
         });
     }
 
@@ -94,15 +90,7 @@ public class AuthService {
     public void sendLoginCode(Long userId) {
         User user = userService.get(userId);
         String code = codes.issueNumeric(user, Purpose.LOGIN);
-        mailer.send(user.getEmail(), code + " é o seu código de acesso ao Parte Certa", """
-                Olá, %s!
-
-                Seu código para entrar no Parte Certa é:
-
-                    %s
-
-                Ele vale por 10 minutos. Se não foi você que tentou entrar, troque sua senha: alguém sabe qual é.
-                """.formatted(user.getName(), code));
+        mailer.send(user.getEmail(), templates.loginCode(user.getName(), code));
     }
 
     public void verifyLoginCode(Long userId, String code) {
@@ -117,15 +105,7 @@ public class AuthService {
             throw ApiException.conflict("TWO_FACTOR_ALREADY_ENABLED", "A verificação em duas etapas já está ativa.");
         }
         String code = codes.issueNumeric(user, Purpose.ENABLE_2FA);
-        mailer.send(user.getEmail(), code + " é o código para ativar a verificação em duas etapas", """
-                Olá, %s!
-
-                Para ativar a verificação em duas etapas no Parte Certa, digite este código:
-
-                    %s
-
-                Ele vale por 10 minutos. Depois de ativar, todo login vai pedir um código enviado para este e-mail.
-                """.formatted(user.getName(), code));
+        mailer.send(user.getEmail(), templates.enableTwoFactorCode(user.getName(), code));
     }
 
     /** {@code noRollbackFor}: a tentativa errada do código precisa ficar gravada (limite de 5). */
