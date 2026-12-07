@@ -1,5 +1,7 @@
 # Avisa (com pull request) quando sai versão nova de uma dependência, inclusive correções de segurança.
 # Uma vez por semana e agrupado por ecossistema, para não virar um PR por biblioteca.
+# Versões major (que costumam quebrar o código ou trocar o Java/Node de base) ficam de fora: essas são feitas à
+# mão, testando junto. As GitHub Actions ficam de fora dessa regra porque só afetam o CI.
 version: 2
 updates:
   - package-ecosystem: maven
@@ -9,6 +11,9 @@ updates:
     groups:
       maven:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -17,11 +22,17 @@ updates:
     groups:
       npm:
         patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
