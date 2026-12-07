@@ -12,7 +12,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---- 2. backend: jar com o frontend dentro (classpath:/static) ----
-FROM eclipse-temurin:21-jdk-alpine AS backend
+FROM eclipse-temurin:25-jdk-alpine AS backend
 WORKDIR /app
 COPY backend/mvnw backend/pom.xml ./
 COPY backend/.mvn .mvn
@@ -25,7 +25,7 @@ RUN ./mvnw --batch-mode --no-transfer-progress package -DskipTests \
     && java -Djarmode=tools -jar target/partecerta-*.jar extract --layers --launcher --destination target/extracted
 
 # ---- 3. runtime: só o JRE, usuário sem privilégios ----
-FROM eclipse-temurin:21-jre-alpine
+FROM eclipse-temurin:25-jre-alpine
 RUN addgroup -S partecerta && adduser -S -G partecerta partecerta
 WORKDIR /app
 # camadas do mais estável para o mais volátil: dependências mudam pouco, o código muda a cada deploy
