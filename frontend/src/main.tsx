@@ -11,6 +11,7 @@ import { ForgotPasswordPage, ResetPasswordPage } from './pages/PasswordResetPage
 import { EditPurchasePage, NewPurchasePage } from './pages/NewPurchasePage';
 import { PeoplePage } from './pages/PeoplePage';
 import { PurchasePage } from './pages/PurchasePage';
+import { EditRecurringPage, RecurringListPage, RecurringPage } from './pages/RecurringPages';
 import { RegisterPage } from './pages/RegisterPage';
 import { StatementPage } from './pages/StatementPage';
 import '@fontsource-variable/outfit';
@@ -34,6 +35,9 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/nova-compra" element={<NewPurchasePage />} />
               <Route path="/compras/:id" element={<PurchasePage />} />
               <Route path="/compras/:id/editar" element={<EditPurchasePage />} />
+              <Route path="/recorrentes" element={<RecurringListPage />} />
+              <Route path="/recorrentes/:id" element={<RecurringPage />} />
+              <Route path="/recorrentes/:id/editar" element={<EditRecurringPage />} />
               <Route path="/cartoes" element={<CardsPage />} />
               <Route path="/pessoas" element={<PeoplePage />} />
               <Route path="/conta" element={<AccountPage />} />

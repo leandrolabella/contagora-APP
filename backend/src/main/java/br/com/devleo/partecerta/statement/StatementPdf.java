@@ -173,16 +173,24 @@ public class StatementPdf {
             cell(table, date(i.purchaseDate()), CELL, Element.ALIGN_LEFT, zebra);
             int sharedWith = i.shares().size();
             cell(table, sharedWith == 1 ? i.description()
-                    : i.description() + "\ndividida entre " + sharedWith + " pessoas (parcela de " + money(i.amount()) + ")",
+                    : i.description() + "\ndividida entre " + sharedWith + " pessoas ("
+                            + (i.recurring() ? "cobrança" : "parcela") + " de " + money(i.amount()) + ")",
                     CELL, Element.ALIGN_LEFT, zebra);
             if (allCards) {
                 cell(table, i.card().nickname(), CELL, Element.ALIGN_LEFT, zebra);
             }
-            cell(table, i.installmentCount() == 1 ? "à vista" : i.installmentNumber() + "/" + i.installmentCount(),
-                    CELL, Element.ALIGN_RIGHT, zebra);
+            cell(table, installmentLabel(i), CELL, Element.ALIGN_RIGHT, zebra);
             cell(table, money(i.shareOf(personId).amount()), CELL_BOLD, Element.ALIGN_RIGHT, zebra);
         }
         return table;
+    }
+
+    /** "à vista", "2/10", "mensal" (recorrente sem prazo) ou "mensal 3/12" (recorrente com prazo). */
+    static String installmentLabel(StatementItem i) {
+        if (i.recurring()) {
+            return i.installmentCount() == 0 ? "mensal" : "mensal " + i.installmentNumber() + "/" + i.installmentCount();
+        }
+        return i.installmentCount() == 1 ? "à vista" : i.installmentNumber() + "/" + i.installmentCount();
     }
 
     private static PdfPTable table(float[] widths) {

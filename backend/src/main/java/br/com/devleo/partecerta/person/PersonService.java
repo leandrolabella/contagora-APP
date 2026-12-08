@@ -8,6 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.devleo.partecerta.common.error.ApiException;
 import br.com.devleo.partecerta.common.text.Names;
 import br.com.devleo.partecerta.purchase.PurchaseRepository;
+import br.com.devleo.partecerta.recurring.RecurringChargeRepository;
 import br.com.devleo.partecerta.user.User;
 import br.com.devleo.partecerta.user.UserRepository;
 
@@ -17,11 +18,14 @@ public class PersonService {
     private final PersonRepository people;
     private final UserRepository users;
     private final PurchaseRepository purchases;
+    private final RecurringChargeRepository recurring;
 
-    public PersonService(PersonRepository people, UserRepository users, PurchaseRepository purchases) {
+    public PersonService(PersonRepository people, UserRepository users, PurchaseRepository purchases,
+            RecurringChargeRepository recurring) {
         this.people = people;
         this.users = users;
         this.purchases = purchases;
+        this.recurring = recurring;
     }
 
     @Transactional
@@ -61,6 +65,10 @@ public class PersonService {
         if (purchases.existsByPersonId(personId)) {
             throw ApiException.conflict("PERSON_HAS_PURCHASES",
                     "Esta pessoa tem compras registradas. Remova as compras antes de removê-la.");
+        }
+        if (recurring.existsByPersonId(personId)) {
+            throw ApiException.conflict("PERSON_HAS_RECURRING",
+                    "Esta pessoa participa de cobranças recorrentes. Tire-a delas antes de removê-la.");
         }
         people.delete(person);
     }

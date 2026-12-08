@@ -1,5 +1,17 @@
 import { api } from './client';
-import type { Card, CardInput, Me, Person, Purchase, PurchaseInput, ReceiptInfo, Statement, TwoFactorChallenge } from './types';
+import type {
+  Card,
+  CardInput,
+  Me,
+  Person,
+  Purchase,
+  PurchaseInput,
+  ReceiptInfo,
+  Recurring,
+  RecurringInput,
+  Statement,
+  TwoFactorChallenge,
+} from './types';
 
 export const authApi = {
   me: () => api.get<Me>('/api/v1/me'),
@@ -43,6 +55,22 @@ export const purchasesApi = {
   removeReceipt: (id: number) => api.delete(`/api/v1/purchases/${id}/receipt`),
   /** Endereço do arquivo: abre direto no navegador (o cookie de sessão vai junto). */
   receiptUrl: (id: number) => `/api/v1/purchases/${id}/receipt`,
+};
+
+export const recurringApi = {
+  list: () => api.get<Recurring[]>('/api/v1/recurring'),
+  get: (id: number) => api.get<Recurring>(`/api/v1/recurring/${id}`),
+  create: (cardId: number, input: RecurringInput & { amount: number }) =>
+    api.post<Recurring>(`/api/v1/cards/${cardId}/recurring`, input),
+  update: (id: number, input: RecurringInput & { cardId: number }) =>
+    api.put<Recurring>(`/api/v1/recurring/${id}`, input),
+  /** Novo valor a partir da fatura `fromMonth`; as anteriores ficam como estavam. */
+  setPrice: (id: number, fromMonth: string, amount: number) =>
+    api.post<Recurring>(`/api/v1/recurring/${id}/prices`, { fromMonth, amount }),
+  removePrice: (id: number, priceId: number) => api.delete<Recurring>(`/api/v1/recurring/${id}/prices/${priceId}`),
+  /** Encerra depois da fatura `lastMonth`; null reativa. */
+  end: (id: number, lastMonth: string | null) => api.put<Recurring>(`/api/v1/recurring/${id}/end`, { lastMonth }),
+  remove: (id: number) => api.delete(`/api/v1/recurring/${id}`),
 };
 
 export const statementsApi = {

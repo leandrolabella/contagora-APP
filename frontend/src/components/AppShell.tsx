@@ -6,6 +6,7 @@ import { Avatar } from './ui';
 
 const NAV: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Acerto', icon: 'pie', end: true },
+  { to: '/recorrentes', label: 'Recorrentes', icon: 'repeat' },
   { to: '/cartoes', label: 'Cartões', icon: 'card' },
   { to: '/pessoas', label: 'Pessoas', icon: 'people' },
   { to: '/conta', label: 'Conta', icon: 'user' },
@@ -74,7 +75,7 @@ export function AppShell() {
       </main>
 
       <nav className="dock" aria-label="Principal">
-        {NAV.slice(0, 3).map((item) => (
+        {NAV.slice(0, 4).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} aria-label={item.label}>
             <Icon name={item.icon} size={22} />
             <span>{item.label}</span>

@@ -9,6 +9,7 @@ import br.com.devleo.partecerta.card.CardDtos.CardRequest;
 import br.com.devleo.partecerta.common.error.ApiException;
 import br.com.devleo.partecerta.common.text.Names;
 import br.com.devleo.partecerta.purchase.PurchaseRepository;
+import br.com.devleo.partecerta.recurring.RecurringChargeRepository;
 import br.com.devleo.partecerta.user.User;
 import br.com.devleo.partecerta.user.UserRepository;
 
@@ -18,11 +19,14 @@ public class CardService {
     private final CardRepository cards;
     private final UserRepository users;
     private final PurchaseRepository purchases;
+    private final RecurringChargeRepository recurring;
 
-    public CardService(CardRepository cards, UserRepository users, PurchaseRepository purchases) {
+    public CardService(CardRepository cards, UserRepository users, PurchaseRepository purchases,
+            RecurringChargeRepository recurring) {
         this.cards = cards;
         this.users = users;
         this.purchases = purchases;
+        this.recurring = recurring;
     }
 
     @Transactional(readOnly = true)
@@ -58,6 +62,10 @@ public class CardService {
         if (purchases.existsByCardId(cardId)) {
             throw ApiException.conflict("CARD_HAS_PURCHASES",
                     "Este cartão tem compras registradas. Remova as compras antes de removê-lo.");
+        }
+        if (recurring.existsByCardId(cardId)) {
+            throw ApiException.conflict("CARD_HAS_RECURRING",
+                    "Este cartão tem cobranças recorrentes. Exclua-as antes de remover o cartão.");
         }
         cards.delete(card);
     }

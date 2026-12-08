@@ -52,11 +52,15 @@ export type PurchaseInput = {
 export type CardSummary = { id: number; nickname: string };
 
 export type StatementItem = {
-  purchaseId: number;
+  /** Nulo nas cobranças recorrentes (aí vem `recurringId`). */
+  purchaseId: number | null;
+  recurringId: number | null;
   card: CardSummary;
   description: string;
   purchaseDate: string;
+  /** Na recorrente: qual cobrança é esta (1 = a primeira). */
   installmentNumber: number;
+  /** Na recorrente: o prazo, ou 0 quando não tem prazo. */
   installmentCount: number;
   amount: number;
   hasReceipt: boolean;
@@ -76,4 +80,33 @@ export type Statement = {
   total: number;
   people: PersonTotal[];
   items: StatementItem[];
+};
+
+export type RecurringPrice = { id: number; fromMonth: string; amount: number };
+
+export type Recurring = {
+  id: number;
+  cardId: number;
+  cardNickname: string;
+  people: Person[];
+  description: string;
+  /** Dia da primeira cobrança; as próximas caem no mesmo dia dos meses seguintes. */
+  startDate: string;
+  /** Quantidade de cobranças; null = sem prazo (até encerrar). */
+  chargeCount: number | null;
+  /** Fatura da primeira cobrança (AAAA-MM). */
+  firstMonth: string;
+  /** Fatura em que foi encerrada, ou null. */
+  endMonth: string | null;
+  /** Última fatura com cobrança (prazo ou encerramento), ou null se não tem fim. */
+  lastMonth: string | null;
+  /** Histórico de valores, do mais antigo para o mais novo. */
+  prices: RecurringPrice[];
+};
+
+export type RecurringInput = {
+  personIds: number[];
+  description: string;
+  startDate: string;
+  chargeCount: number | null;
 };

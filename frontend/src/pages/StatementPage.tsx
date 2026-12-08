@@ -363,7 +363,7 @@ function PersonTile({
       </span>
       <strong className="tile-person-amount">{formatMoney(amount)}</strong>
       <span className="tile-person-meta">
-        {count} {count === 1 ? 'compra' : 'compras'}
+        {count} {count === 1 ? 'lançamento' : 'lançamentos'}
         {active && (
           <span className="tile-check">
             <Icon name="check" size={14} /> filtrando
@@ -404,8 +404,14 @@ function Extrato({
           // filtrando por uma pessoa, o valor da linha é a parte dela
           const mine = personFilter === null ? undefined : item.shares.find((s) => s.personId === personFilter);
           return (
-            <li key={`${item.purchaseId}-${item.installmentNumber}`} style={{ ['--i' as string]: i }}>
-              <Link to={`/compras/${item.purchaseId}`} className="extrato-row">
+            <li
+              key={item.recurringId ? `r${item.recurringId}` : `${item.purchaseId}-${item.installmentNumber}`}
+              style={{ ['--i' as string]: i }}
+            >
+              <Link
+                to={item.recurringId ? `/recorrentes/${item.recurringId}` : `/compras/${item.purchaseId}`}
+                className="extrato-row"
+              >
                 <AvatarStack people={item.shares.map((s) => ({ id: s.personId, name: s.name, owner: s.owner }))} size={40} />
                 <span className="extrato-main">
                   <span className="extrato-desc">{item.description}</span>
@@ -419,7 +425,12 @@ function Extrato({
                         <span className="visually-hidden">com comprovante</span>
                       </span>
                     )}
-                    {item.installmentCount > 1 && (
+                    {item.recurringId ? (
+                      <span className="pill pill-icon" title="Cobrança recorrente">
+                        <Icon name="repeat" size={12} />
+                        {item.installmentCount === 0 ? 'mensal' : `${item.installmentNumber} de ${item.installmentCount}`}
+                      </span>
+                    ) : item.installmentCount > 1 && (
                       <span className="pill">
                         {item.installmentNumber} de {item.installmentCount}
                       </span>

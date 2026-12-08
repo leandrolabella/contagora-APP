@@ -30,7 +30,7 @@ public final class Shares {
     }
 
     /** Como {@link #split(BigDecimal, int)}, mas a sobra começa na pessoa de índice {@code offset}. */
-    static List<BigDecimal> split(BigDecimal amount, int people, int offset) {
+    public static List<BigDecimal> split(BigDecimal amount, int people, int offset) {
         if (people < 1) {
             throw new IllegalArgumentException("people deve ser >= 1");
         }
