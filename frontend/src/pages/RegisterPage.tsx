@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Button, Field } from '../components/ui';
+import { Alert, Button, Field, PasswordInput } from '../components/ui';
 import { PERSON_MAX, personNameProblem } from '../lib/names';
 import { AuthLayout } from './AuthLayout';
 
@@ -49,9 +49,8 @@ export function RegisterPage() {
         </Field>
         <Field label="Senha" error={apiError?.fieldError('password')} hint="Pelo menos 8 caracteres.">
           {(p) => (
-            <input
+            <PasswordInput
               {...p}
-              type="password"
               autoComplete="new-password"
               required
               minLength={8}

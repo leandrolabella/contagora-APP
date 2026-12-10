@@ -11,6 +11,7 @@
   --surface: #fffdf8;
   --surface-2: #efe8da;
   --line: #e4dccb;
+  --field-line: #8a8172;    /* borda dos campos: 3:1 ou mais sobre --paper e --surface */
 
   /* tinta (texto) */
   --ink: #17151f;
@@ -569,7 +570,7 @@ button {
   width: 100%;
   min-height: 52px;
   padding: 0 16px;
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--field-line);
   border-radius: var(--r-sm);
   background: var(--surface);
   transition: border-color 0.18s, box-shadow 0.18s;
@@ -593,6 +594,22 @@ button {
 .field-msg.error {
   color: var(--danger);
   font-weight: 600;
+}
+
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 56px !important;
+}
+.password-input input::-ms-reveal {
+  display: none; /* o Edge tem um olho próprio */
+}
+.password-input .icon-btn {
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  color: var(--muted);
 }
 
 .money-input {
@@ -637,7 +654,7 @@ button {
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;
-  border-bottom: 3px solid var(--line) !important;
+  border-bottom: 3px solid var(--field-line) !important;
   padding-bottom: 6px !important;
   transition: border-color 0.2s;
 }
@@ -1939,9 +1956,49 @@ button {
 
 /* ---------- login em duas etapas e recuperação de senha ---------- */
 
-.forgot-link {
-  align-self: flex-end;
+.login-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
   margin-top: -6px;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check input {
+  appearance: none;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1.5px solid var(--field-line);
+  border-radius: 8px;
+  background: var(--surface) center / 18px no-repeat;
+  cursor: pointer;
+  transition: background-color 0.18s, border-color 0.18s;
+}
+.check:hover input {
+  border-color: var(--ink);
+}
+.check input:checked {
+  border-color: var(--ink);
+  background-color: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4f56b' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
+}
+@media (forced-colors: active) {
+  .check input {
+    appearance: auto;
+  }
+}
+.forgot-link {
   padding: 4px 0;
   font-size: 0.9rem;
   font-weight: 600;
@@ -2019,7 +2076,7 @@ button {
   gap: 14px;
   min-height: 72px;
   padding: 14px 18px;
-  border: 2px dashed var(--line);
+  border: 2px dashed var(--field-line);
   border-radius: var(--r-md);
   background: var(--surface);
   cursor: pointer;

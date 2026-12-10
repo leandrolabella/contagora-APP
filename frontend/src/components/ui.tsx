@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { errorMessage } from '../api/client';
 import { initials, personColor } from '../lib/colors';
 import { formatCents } from '../lib/money';
@@ -62,6 +62,25 @@ export function Field({
           {error ?? hint}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Campo de senha com o botão de olho para conferir o que foi digitado. */
+export function PasswordInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-input">
+      <input {...props} type={visible ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+      <IconButton
+        type="button"
+        icon={visible ? 'eyeOff' : 'eye'}
+        label={visible ? 'Ocultar senha' : 'Mostrar senha'}
+        aria-controls={props.id}
+        // não tira o foco do campo: no celular, o teclado continua aberto
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setVisible((v) => !v)}
+      />
     </div>
   );
 }

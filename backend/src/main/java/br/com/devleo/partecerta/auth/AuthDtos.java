@@ -16,7 +16,8 @@ public final class AuthDtos {
             @NotBlank @Email @Size(max = 254) String email,
             @ValidPassword String password) {}
 
-    public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
+    /** @param remember "lembrar de mim": continua conectado depois de fechar o navegador (vazio = não) */
+    public record LoginRequest(@NotBlank String email, @NotBlank String password, Boolean remember) {}
 
     public record ChangePasswordRequest(@NotBlank String currentPassword, @ValidPassword String newPassword) {}
 

@@ -61,6 +61,13 @@ public final class ApiClient {
         return post("/api/v1/auth/login", "{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, password));
     }
 
+    /** Login com "lembrar de mim" marcado. */
+    public ResultActions loginRemembered(String email, String password) throws Exception {
+        this.email = email;
+        return post("/api/v1/auth/login",
+                "{\"email\":\"%s\",\"password\":\"%s\",\"remember\":true}".formatted(email, password));
+    }
+
     public ResultActions get(String url) throws Exception {
         return perform(MockMvcRequestBuilders.get(url), false);
     }

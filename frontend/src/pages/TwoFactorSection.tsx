@@ -3,7 +3,7 @@ import { ApiError, errorMessage } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { useAuth, useMe } from '../auth/AuthContext';
 import { Icon } from '../components/Icon';
-import { Alert, Button, Field } from '../components/ui';
+import { Alert, Button, Field, PasswordInput } from '../components/ui';
 
 type Step = 'idle' | 'code' | 'disable';
 
@@ -50,7 +50,7 @@ export function TwoFactorSection() {
     run(async () => {
       updateUser(await authApi.enableTwoFactor(code));
       reset('idle');
-      setDone('Verificação em duas etapas ativada. Todo login agora pede um código enviado para o seu e-mail.');
+      setDone('Verificação em duas etapas ativada. Todo login agora pede um código enviado para o seu e-mail, e os outros aparelhos foram desconectados.');
     });
   };
 
@@ -143,9 +143,8 @@ export function TwoFactorSection() {
           {errorAlert}
           <Field label="Senha">
             {(p) => (
-              <input
+              <PasswordInput
                 {...p}
-                type="password"
                 autoComplete="current-password"
                 autoFocus
                 value={password}

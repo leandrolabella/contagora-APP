@@ -19,6 +19,7 @@ import org.springframework.security.web.authentication.session.ChangeSessionIdAu
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
@@ -57,6 +58,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .spa()
                 .csrfTokenRepository(csrfTokenRepository))
+            .addFilterBefore(new LoginMaxAgeFilter(), SecurityContextHolderFilter.class)
             .securityContext(ctx -> ctx.securityContextRepository(securityContextRepository))
             // Sem "requisição salva": o padrão guarda na sessão a URL que deu 401 para voltar a ela depois do
             // login, e para isso cria uma sessão no Postgres a cada acesso anônimo (que duraria 30 dias). Uma SPA

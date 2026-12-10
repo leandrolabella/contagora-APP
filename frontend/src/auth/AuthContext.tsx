@@ -7,11 +7,12 @@ type AuthState = {
   /** undefined = ainda verificando a sessão; null = não logado */
   user: Me | null | undefined;
   /** Devolve o desafio quando a conta pede o código do e-mail; aí o login termina em verifyLoginCode. */
-  login: (email: string, password: string) => Promise<TwoFactorChallenge | null>;
+  login: (email: string, password: string, remember: boolean) => Promise<TwoFactorChallenge | null>;
   verifyLoginCode: (code: string) => Promise<void>;
   /** Atualiza os dados da conta na tela (ex.: depois de ativar a verificação em duas etapas). */
   updateUser: (me: Me) => void;
   register: (name: string, email: string, password: string) => Promise<void>;
+  /** Rejeita quando não deu para encerrar a sessão; nesse caso a pessoa continua conectada. */
   logout: () => Promise<void>;
 };
 
@@ -29,8 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const result = await authApi.login(email, password);
+  const login = useCallback(async (email: string, password: string, remember: boolean) => {
+    const result = await authApi.login(email, password, remember);
     if ('twoFactorRequired' in result) return result;
     setUser(result);
     return null;
@@ -47,11 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await authApi.logout();
-    } finally {
-      setUser(null);
-    }
+    // se falhar (sem internet), a sessão continua aberta no aparelho: a tela não pode fingir que saiu
+    await authApi.logout();
+    setUser(null);
   }, []);
 
   const value = useMemo(

@@ -15,8 +15,9 @@ import type {
 
 export const authApi = {
   me: () => api.get<Me>('/api/v1/me'),
-  login: (email: string, password: string) =>
-    api.post<Me | TwoFactorChallenge>('/api/v1/auth/login', { email, password }),
+  /** `remember`: continua conectado depois de fechar o navegador. */
+  login: (email: string, password: string, remember: boolean) =>
+    api.post<Me | TwoFactorChallenge>('/api/v1/auth/login', { email, password, remember }),
   verifyLoginCode: (code: string) => api.post<Me>('/api/v1/auth/login/2fa', { code }),
   resendLoginCode: () => api.post('/api/v1/auth/login/2fa/resend'),
   forgotPassword: (email: string) => api.post('/api/v1/auth/password/forgot', { email }),

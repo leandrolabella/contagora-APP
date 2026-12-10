@@ -108,15 +108,19 @@ public class AuthService {
         mailer.send(user.getEmail(), templates.enableTwoFactorCode(user.getName(), code));
     }
 
-    /** {@code noRollbackFor}: a tentativa errada do código precisa ficar gravada (limite de 5). */
+    /**
+     * Ativa e encerra as OUTRAS sessões: quem já estava dentro sem o código precisa entrar de novo, agora com ele.
+     * {@code noRollbackFor}: a tentativa errada do código precisa ficar gravada (limite de 5).
+     */
     @Transactional(noRollbackFor = ApiException.class)
-    public User confirmTwoFactorSetup(Long userId, String code) {
+    public User confirmTwoFactorSetup(Long userId, String code, String currentSessionId) {
         User user = userService.get(userId);
         if (user.isTwoFactorEnabled()) {
             throw ApiException.conflict("TWO_FACTOR_ALREADY_ENABLED", "A verificação em duas etapas já está ativa.");
         }
         codes.verifyNumeric(userId, Purpose.ENABLE_2FA, code);
         user.enableTwoFactor();
+        endSessions(user, currentSessionId);
         return user;
     }
 

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { ApiError, errorMessage } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { useAuth, useMe } from '../auth/AuthContext';
-import { Alert, Avatar, Button, Field } from '../components/ui';
+import { Alert, Avatar, Button, Field, PasswordInput } from '../components/ui';
 import { OWNER_COLOR } from '../lib/colors';
 import { TwoFactorSection } from './TwoFactorSection';
 
@@ -14,7 +14,20 @@ export function AccountPage() {
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const apiError = error instanceof ApiError ? error : undefined;
+
+  async function leave() {
+    setLeaving(true);
+    setLogoutFailed(false);
+    try {
+      await logout();
+    } catch {
+      setLogoutFailed(true);
+      setLeaving(false);
+    }
+  }
 
   async function changePassword(e: FormEvent) {
     e.preventDefault();
@@ -50,11 +63,11 @@ export function AccountPage() {
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
         <Field label="Senha atual">
           {(p) => (
-            <input {...p} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <PasswordInput {...p} autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
           )}
         </Field>
         <Field label="Nova senha" error={apiError?.fieldError('newPassword')} hint="Pelo menos 8 caracteres.">
-          {(p) => <input {...p} type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
+          {(p) => <PasswordInput {...p} autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
         </Field>
         <div className="row-end">
           <Button type="submit" variant="ink" busy={busy} disabled={!current || !next}>
@@ -65,7 +78,10 @@ export function AccountPage() {
 
       <TwoFactorSection />
 
-      <Button variant="danger-ghost" icon="logout" className="btn-block" onClick={logout}>
+      {logoutFailed && (
+        <Alert>Não deu para sair: você ainda está conectado neste aparelho. Confira a internet e tente de novo.</Alert>
+      )}
+      <Button variant="danger-ghost" icon="logout" className="btn-block" busy={leaving} onClick={leave}>
         Sair
       </Button>
     </div>

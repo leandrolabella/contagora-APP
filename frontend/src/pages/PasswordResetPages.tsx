@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { ApiError, errorMessage } from '../api/client';
 import { authApi } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Button, Field } from '../components/ui';
+import { Alert, Button, Field, PasswordInput } from '../components/ui';
 import { AuthLayout } from './AuthLayout';
 
 /** Pede o link de redefinição. A resposta é a mesma com ou sem conta para o e-mail. */
@@ -111,9 +111,8 @@ export function ResetPasswordPage() {
         {error !== undefined && apiError?.code !== 'VALIDATION_ERROR' && <Alert>{errorMessage(error)}</Alert>}
         <Field label="Nova senha" error={apiError?.fieldError('newPassword')} hint="Pelo menos 8 caracteres.">
           {(p) => (
-            <input
+            <PasswordInput
               {...p}
-              type="password"
               autoComplete="new-password"
               autoFocus
               value={password}

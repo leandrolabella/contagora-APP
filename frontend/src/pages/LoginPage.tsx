@@ -4,7 +4,7 @@ import { ApiError, errorMessage } from '../api/client';
 import { authApi } from '../api/endpoints';
 import type { TwoFactorChallenge } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
-import { Alert, Button, Field } from '../components/ui';
+import { Alert, Button, Field, PasswordInput } from '../components/ui';
 import { AuthLayout } from './AuthLayout';
 
 export function LoginPage() {
@@ -12,6 +12,7 @@ export function LoginPage() {
   const flash = (useLocation().state as { flash?: string } | null)?.flash;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
@@ -22,7 +23,7 @@ export function LoginPage() {
     setError(undefined);
     try {
       // sem verificação em duas etapas, PublicOnly leva para 'from' assim que o usuário fica logado
-      setChallenge(await login(email.trim(), password));
+      setChallenge(await login(email.trim(), password, remember));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -55,9 +56,8 @@ export function LoginPage() {
         </Field>
         <Field label="Senha">
           {(p) => (
-            <input
+            <PasswordInput
               {...p}
-              type="password"
               autoComplete="current-password"
               required
               value={password}
@@ -65,9 +65,15 @@ export function LoginPage() {
             />
           )}
         </Field>
-        <Link to="/esqueci-senha" state={{ email }} className="forgot-link">
-          Esqueci minha senha
-        </Link>
+        <div className="login-options">
+          <label className="check">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            Lembrar de mim
+          </label>
+          <Link to="/esqueci-senha" state={{ email }} className="forgot-link">
+            Esqueci minha senha
+          </Link>
+        </div>
         <Button type="submit" busy={busy} className="btn-block">
           Entrar
         </Button>

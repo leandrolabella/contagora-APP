@@ -36,6 +36,8 @@ import br.com.devleo.partecerta.auth.AuthDtos.TwoFactorChallenge;
 import br.com.devleo.partecerta.auth.AuthDtos.VerifyCodeRequest;
 import br.com.devleo.partecerta.common.error.ApiException;
 import br.com.devleo.partecerta.security.AuthenticatedUser;
+import br.com.devleo.partecerta.security.LoginSession;
+import br.com.devleo.partecerta.user.User;
 import br.com.devleo.partecerta.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -50,7 +52,7 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     /** Login que acertou a senha e espera o código do e-mail. Fica na sessão (ainda anônima) por até 10 minutos. */
-    record PendingLogin(Authentication authentication, Instant expiresAt) implements Serializable {}
+    record PendingLogin(Authentication authentication, Instant expiresAt, boolean remember) implements Serializable {}
 
     static final String PENDING_LOGIN = AuthController.class.getName() + ".PENDING_LOGIN";
     private static final Duration PENDING_TTL = Duration.ofMinutes(10);
@@ -83,7 +85,7 @@ public class AuthController {
     public MeResponse register(@Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         authService.register(request);
-        return completeLogin(authenticate(request.email(), request.password()), httpRequest, httpResponse);
+        return completeLogin(authenticate(request.email(), request.password()), false, httpRequest, httpResponse);
     }
 
     /**
@@ -96,11 +98,11 @@ public class AuthController {
         Authentication auth = authenticate(request.email(), request.password());
         AuthenticatedUser principal = (AuthenticatedUser) auth.getPrincipal();
         if (!authService.isTwoFactorEnabled(principal.id())) {
-            return ResponseEntity.ok(completeLogin(auth, httpRequest, httpResponse));
+            return ResponseEntity.ok(completeLogin(auth, Boolean.TRUE.equals(request.remember()), httpRequest, httpResponse));
         }
         // ainda anônimo: só guarda que a senha foi conferida
         httpRequest.getSession(true).setAttribute(PENDING_LOGIN,
-                new PendingLogin(auth, Instant.now().plus(PENDING_TTL)));
+                new PendingLogin(auth, Instant.now().plus(PENDING_TTL), Boolean.TRUE.equals(request.remember())));
         authService.sendLoginCode(principal.id());
         return ResponseEntity.accepted().body(new TwoFactorChallenge(true, maskEmail(principal.email())));
     }
@@ -112,7 +114,7 @@ public class AuthController {
         AuthenticatedUser principal = (AuthenticatedUser) pending.authentication().getPrincipal();
         authService.verifyLoginCode(principal.id(), request.code());
         httpRequest.getSession().removeAttribute(PENDING_LOGIN);
-        return completeLogin(pending.authentication(), httpRequest, httpResponse);
+        return completeLogin(pending.authentication(), pending.remember(), httpRequest, httpResponse);
     }
 
     @PostMapping("/api/v1/auth/login/2fa/resend")
@@ -146,6 +148,7 @@ public class AuthController {
             @Valid @RequestBody ChangePasswordRequest request, HttpServletRequest httpRequest) {
         authService.changePassword(me.id(), request.currentPassword(), request.newPassword(),
                 httpRequest.getSession().getId());
+        LoginSession.rotateId(httpRequest);
     }
 
     /** Passo 1 para ativar a verificação em duas etapas: manda o código para o e-mail da conta. */
@@ -155,11 +158,13 @@ public class AuthController {
         authService.startTwoFactorSetup(me.id());
     }
 
-    /** Passo 2: confere o código e ativa. */
+    /** Passo 2: confere o código, ativa e desconecta os outros aparelhos. */
     @PostMapping("/api/v1/me/2fa/enable")
     public MeResponse enableTwoFactor(@AuthenticationPrincipal AuthenticatedUser me,
-            @Valid @RequestBody VerifyCodeRequest request) {
-        return MeResponse.from(authService.confirmTwoFactorSetup(me.id(), request.code()));
+            @Valid @RequestBody VerifyCodeRequest request, HttpServletRequest httpRequest) {
+        User user = authService.confirmTwoFactorSetup(me.id(), request.code(), httpRequest.getSession().getId());
+        LoginSession.rotateId(httpRequest);
+        return MeResponse.from(user);
     }
 
     @PostMapping("/api/v1/me/2fa/disable")
@@ -181,8 +186,9 @@ public class AuthController {
         throw ApiException.unprocessable("LOGIN_EXPIRED", "O tempo para digitar o código acabou. Entre de novo.");
     }
 
-    private MeResponse completeLogin(Authentication auth, HttpServletRequest httpRequest,
+    private MeResponse completeLogin(Authentication auth, boolean remember, HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
+        LoginSession.start(httpRequest, remember);
         // novo id de sessão + novo token CSRF, depois grava o SecurityContext na sessão (Postgres)
         sessionStrategy.onAuthentication(auth, httpRequest, httpResponse);
         SecurityContext context = contextHolder.createEmptyContext();
